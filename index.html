@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="description" content="A scan-and-play trivia party game for music, movies and TV."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House Party Trivia</title>
+<meta name="claude:search" content="A scan-and-play party guessing game with music, movies and TV. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:light-dark(#f2eee7,#0f0f0f);color:light-dark(#161514,#f2eee7);font:16px/1.5 Archivo,system-ui,sans-serif}
+.hub{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid light-dark(#d8d0c3,#2c2b29)}
+.hub h1{margin:0;font-size:24px}
+.hub nav{display:flex;gap:6px}
+.hub a{min-height:44px;display:flex;align-items:center;padding:0 22px;border-radius:999px;border:1.5px solid light-dark(#d8d0c3,#2c2b29);color:inherit;text-decoration:none;font-weight:800}
+.hub a[aria-current=page]{background:light-dark(#161514,#f2eee7);color:light-dark(#f2eee7,#0f0f0f)}
+</style>
+<header class="hub"><h1>HOUSE PARTY <span style="color:#d7262b">TRIVIA</span></h1><nav aria-label="Game"><a href="#music" id="gMusic">Music</a><a href="#movie" id="gMovie">Movies</a><a href="#tv" id="gTv">TV</a></nav></header>
+<div id="hostMusic"></div><div id="hostMovie" hidden></div><div id="hostTv" hidden></div>
+<template id="tMusic"><style>
+/* VOICE: a party game at the family table: bold, warm, quick to read from across a room.
+   IDEA: a record sliding out of its sleeve: the white card is the sleeve, the record behind it is "now playing".
+   PICTURE: the QR card in front of a black vinyl disc whose red label carries the card number and spins until reveal.
+   COLOUR and TYPE: vinyl black, paper white, record-label red accent; Archivo 800 for numbers and titles.
+   LAYOUT: tabs for Play and Request; card and record left, answer panel right; stacked on phones. */
+:host{display:block;--bg:light-dark(#f2eee7,#0f0f0f);--ink:light-dark(#161514,#f2eee7);--mute:light-dark(#5f5a52,#a29d94);--line:light-dark(#d8d0c3,#2c2b29);--panel:light-dark(#fffdf9,#1a1918);--red:#d7262b;--redink:light-dark(#b81d22,#ff5a5f)}
+*{box-sizing:border-box;min-width:0}
+:host{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;color:inherit}
+h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hint{color:var(--mute);font-size:15px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-bottom:0}
+.top .gt{font-size:clamp(26px,3.6vw,38px)}.top .gt span{color:var(--redink)}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:4px}
+.tabs a{min-height:40px;display:flex;align-items:center;padding:0 16px;border-radius:999px;color:inherit;text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band top wrap">
+  <h2 class="gt">Music <span>Edition</span></h2>
+  <nav class="tabs" aria-label="Views"><a href="#music" id="tPlay">Play</a><a href="#music-request" id="tReq">Request a deck</a></nav>
+</header>
+
+<div id="vPlay">
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;color:var(--mute);padding-bottom:0}
+select,input[type=text],input[type=number],textarea{min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-size:16px}
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.stage{position:relative;padding:4% 0;isolation:isolate}
+.disc{position:absolute;z-index:-1;top:50%;right:-2%;width:78%;aspect-ratio:1;transform:translateY(-50%);border-radius:50%;
+ background:radial-gradient(circle,#f2eee7 0 1.6%,transparent 1.8%),repeating-radial-gradient(circle,#151515 0 2px,#222 2px 3px);
+ box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 6px #0b0b0b}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 12%,rgba(255,255,255,.09) 17%,transparent 24% 62%,rgba(255,255,255,.07) 67%,transparent 74%)}
+.label{position:absolute;inset:33%;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;font-weight:800;font-size:clamp(14px,2.2vw,22px)}
+.label span{display:block;text-align:center;line-height:1.1}.label small{display:block;font-size:.55em;font-weight:600;opacity:.85}
+.spinning .label{animation:spin 2.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.card{width:min(74%,440px);background:#fff;color:#151515;border-radius:18px;padding:clamp(14px,2.4vw,24px);box-shadow:0 2px 0 rgba(0,0,0,.06),0 20px 44px rgba(0,0,0,.22)}
+.card .no{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:clamp(20px,2.6vw,28px);margin-bottom:10px}
+.card .no em{font-style:normal;font-weight:600;font-size:13px;color:#6a645b}
+#qr{aspect-ratio:1;width:100%}#qr svg{display:block;width:100%;height:100%}
+.card .here{display:inline-block;margin-top:10px;font-size:14px;color:#6a645b}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.ctrls .on{border-color:var(--red);color:var(--redink)}
+.ans{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,34px);min-height:360px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.facts{display:grid;gap:12px}
+.fact{border-bottom:1px solid var(--line);padding-bottom:10px}
+.fact b{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.fact div{font-size:clamp(24px,2.9vw,32px);font-weight:800;line-height:1.12}
+.fact.hid div{color:var(--line)}
+.alb{font-size:16px;color:var(--mute)}.alb strong{color:var(--ink);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.why{font-size:15px;color:var(--mute);margin:0}
+.ans .btn{align-self:flex-start}.ans .btn.red{font-size:18px;min-height:52px;padding:0 26px}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.card{width:min(80%,420px)}.disc{width:74%}}
+</style>
+<div class="band wrap bar"><label for="deckSel">Deck</label><select id="deckSel"></select><span id="progress">0 of 0 played</span></div>
+<main class="band wrap play">
+  <div>
+    <div class="stage" id="stage">
+      <div class="disc" aria-hidden="true"><div class="label"><span id="lbl">No. 1<small>now playing</small></span></div></div>
+      <div class="card">
+        <div class="no"><span id="cardNo">No. 1</span><em id="cardPos">card 1 of 1</em></div>
+        <div id="qr" role="img" aria-label="QR code that opens this card's song in Spotify"></div>
+        <a class="here" id="here" href="#">Or play it on this device</a>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="prev" type="button">Previous</button>
+      <button class="btn" id="next" type="button">Next card</button>
+      <button class="btn" id="shuf" type="button">Shuffle</button>
+      <button class="btn" id="dud" type="button">Mark as dud</button>
+    </div>
+  </div>
+  <section class="ans" id="ans" aria-live="polite"></section>
+</main>
+
+<style>
+.strip h2,.sheet h2{font-size:22px;margin-bottom:12px}
+.nums{display:flex;flex-wrap:wrap;gap:8px}
+.chip-n{width:48px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+.chip-n.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip-n.cur{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.chip-n.dud{text-decoration:line-through;color:var(--redink)}.chip-n.done.dud{color:#ff8a8d}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;color:var(--mute);font-size:15px}
+.sheet details{border-top:1.5px solid var(--line);padding-top:16px}
+.sheet summary{cursor:pointer;font-weight:800;font-size:20px;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band wrap strip">
+  <h2>Cards</h2>
+  <div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+  <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg"></span></div>
+</section>
+<section class="band wrap sheet" id="sheetBand">
+  <details><summary>Deck sheet (spoilers)</summary>
+    <p class="hint">Every song in this deck with the reason it was picked. Stream counts are Spotify's own play totals, rounded.</p>
+    <table class="stack"><thead><tr><th class="n">No.</th><th>Song</th><th>Artist</th><th class="n">Year</th><th>Album</th><th>Genre</th><th>Level</th><th class="n">Streams</th><th>Why it's here</th></tr></thead><tbody id="sheet"></tbody></table>
+  </details>
+</section>
+</div>
+
+<div id="vReq" hidden>
+<style>
+.req{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.grp{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
+.grp h2{font-size:22px;margin-bottom:4px}.grp .hint{margin-bottom:12px}
+.sl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.4em 3.4em;gap:10px;align-items:center;min-height:44px}
+.sl label{font-weight:600}.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sl output.c{color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.sl small{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.fld{display:grid;gap:6px;margin-top:10px}.fld label{font-weight:600}
+textarea{width:100%;min-height:88px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red)}
+.out{position:sticky;top:16px}
+.out pre{white-space:pre-wrap;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px;font:14px/1.5 Archivo,system-ui,sans-serif;max-height:70vh;overflow:auto;margin:10px 0}
+@media(max-width:860px){.req{grid-template-columns:minmax(0,1fr)}.out{position:static}}
+@media(max-width:520px){.sl{grid-template-columns:minmax(0,1fr) 3.2em 3.2em}.sl input{grid-column:1/-1;grid-row:2}}
+</style>
+<main class="band wrap req">
+  <div>
+    <section class="grp">
+      <h2>The deck</h2>
+      <div class="two">
+        <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName"></div>
+        <div class="fld"><label for="rSize">Number of songs: <span id="rSizeV"></span></label><input type="range" id="rSize" min="20" max="150" step="10"></div>
+      </div>
+      <div class="fld"><label for="rPlayers">Who's playing</label><textarea id="rPlayers" placeholder="Ages, and which eras or kinds of music each person knows well"></textarea></div>
+    </section>
+    <section class="grp"><h2>Decades</h2><p class="hint">Drag to set how much of the deck each decade gets. Percentages and song counts update as you go.</p><div id="sDec"></div></section>
+    <section class="grp"><h2>Genres</h2><p class="hint">Rough weights are fine here; I'll stay close to them.</p><div id="sGen"></div></section>
+    <section class="grp"><h2>Difficulty</h2><p class="hint">Popularity is judged against other songs from the same decade.</p><div id="sDif"></div></section>
+    <section class="grp">
+      <h2>Rules</h2>
+      <div class="two">
+        <div class="fld"><label for="rMax">Most songs per artist</label><select id="rMax"><option>1</option><option>2</option><option>3</option></select></div>
+        <div class="fld"><label for="rMaxSp">Most Disney or Christmas songs (each)</label><select id="rMaxSp"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="rXmas"> Christmas songs are OK</label>
+      <label class="chk"><input type="checkbox" id="rExpl"> Explicit lyrics are OK</label>
+      <label class="chk"><input type="checkbox" id="rOhw"> One-hit wonders welcome</label>
+    </section>
+    <section class="grp">
+      <h2>Requests</h2>
+      <div class="fld"><label for="rArt">Artists the family asked for</label><textarea id="rArt" placeholder="One per line. These show up, and similar artists get a little more weight, but they won't take over the deck."></textarea></div>
+      <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid" placeholder="Artists, songs or styles to skip"></textarea></div>
+      <div class="fld"><label for="rMore">Anything else</label><textarea id="rMore" placeholder="Themes, must-have songs, inside jokes"></textarea></div>
+    </section>
+  </div>
+  <aside class="out">
+    <h2 style="font-size:24px">Your request</h2>
+    <p class="hint">Copy this and paste it into a chat in the Trivia Game project. Your settings stay saved on this device.</p>
+    <pre id="rOut"></pre>
+    <div class="row"><button class="btn red" id="rCopy" type="button">Copy request</button><button class="btn" id="rReset" type="button">Reset to defaults</button><span id="rMsg"></span></div>
+  </aside>
+</main>
+</div>
+
+</template>
+<template id="tMovie"><style>
+/* Layout: ticket stub with the QR on the left, answer "screen" on the right; stacked on phones. */
+:host{display:block;--bg:light-dark(#eef0f6,#0d1020);--ink:light-dark(#151a2e,#eef0f8);--mute:light-dark(#565d78,#9ca3bf);--line:light-dark(#cdd2e2,#2a3050);--panel:light-dark(#fff,#171b30);--gold:#f2b632;--goldink:light-dark(#805a00,#f2b632);--velvet:#8e1f3c;--disp:'Bebas Neue',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+:host{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.gt,h2{font-family:var(--disp);font-weight:400;letter-spacing:.03em;line-height:1.05;margin:0}
+.gt{font-size:clamp(34px,5vw,54px)}.gt span{color:var(--goldink)}h2{font-size:28px;margin-bottom:8px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1400}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;font-weight:600;text-decoration:none;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{border-color:var(--gold)}
+select,input[type=text],textarea{min-height:44px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);max-width:100%}
+.play,.req{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.play,.req{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:var(--velvet);color:#fff;border-radius:14px;padding:18px;
+ -webkit-mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.no{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--disp);font-size:36px}.no em{font:600 13px Archivo,sans-serif}
+#qr{width:min(100%,380px);aspect-ratio:1;margin:8px auto;background:#fff;color:#151515;border-radius:6px;display:grid;place-items:center;text-align:center}#qr svg{width:100%;height:100%;display:block}
+.ticket a{color:#fff;display:block;text-align:center;font-size:14px}
+.ans{background:var(--panel);border:1.5px solid var(--line);border-top:8px solid var(--gold);border-radius:14px;padding:24px;display:grid;gap:14px;min-height:340px;align-content:center}
+.fact{border-bottom:1px solid var(--line);padding-bottom:8px}.fact b{display:block;font-size:13px;color:var(--mute)}
+.fact div{font-family:var(--disp);font-size:32px;line-height:1.1;letter-spacing:.02em}.fact div.q{color:var(--line)}
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.n{width:48px;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+.n.done{background:var(--ink);color:var(--bg)}.n.cur{box-shadow:0 0 0 3px var(--gold)}.n.dud{text-decoration:line-through}
+summary{cursor:pointer;font-weight:800;min-height:44px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;min-height:40px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.fld{display:grid;gap:4px;margin-bottom:14px}.fld label{font-weight:600}textarea{width:100%;min-height:72px}
+pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:14px}
+</style>
+
+<header class="wrap top"><h2 class="gt">Movie Quote <span>Edition</span></h2>
+<nav class="tabs" aria-label="Views"><a href="#movie" id="tPlay">Play</a><a href="#movie-request" id="tReq">Request a deck</a></nav></header>
+
+<div id="vPlay">
+<div class="wrap row"><label for="deckSel">Deck</label><select id="deckSel"></select><span id="progress" class="hint"></span></div>
+<main class="wrap play">
+ <div>
+  <div class="ticket">
+   <div class="no"><span id="cardNo"></span><em id="cardPos"></em></div>
+   <div id="qr" role="img" aria-label="QR code that opens this card's clip on YouTube"></div>
+   <a id="here" href="#" target="_blank" rel="noopener">Or play it on this device</a>
+  </div>
+  <p class="hint" style="margin:12px 0">YouTube shows the video title, which often names the movie. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
+  <div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next card</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
+ </div>
+ <section class="ans" id="ans" aria-live="polite"></section>
+</main>
+<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
+<section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Movie</th><th>Year</th><th>Says it</th><th>Leads</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
+</div>
+
+<div id="vReq" hidden><main class="wrap req">
+ <div>
+  <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName" value="Our movie night"></div>
+  <div class="fld"><label for="rSize">Number of clips: <span id="sizeV"></span></label><input type="range" id="rSize" min="10" max="60" step="5" value="30"></div>
+  <div class="fld"><label for="rPlayers">Who's playing (ages, favorite kinds of movies)</label><textarea id="rPlayers"></textarea></div>
+  <h2>Decades</h2><div id="sDec"></div><h2>Genres</h2><div id="sGen"></div><h2>Difficulty</h2><div id="sDif"></div>
+  <div class="fld"><label for="rRating">Highest movie rating</label><select id="rRating"><option>G</option><option>PG</option><option selected>PG-13</option><option>R</option></select></div>
+  <div class="fld"><label for="rLike">Movies or actors to include</label><textarea id="rLike"></textarea></div>
+  <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
+ </div>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude.</p><pre id="rOut"></pre>
+ <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
+</main></div>
+
+</template>
+<template id="tTv"><style>
+/* Layout: ticket stub with the QR on the left, answer "screen" on the right; stacked on phones. */
+:host{display:block;--bg:light-dark(#eef0f6,#0d1020);--ink:light-dark(#151a2e,#eef0f8);--mute:light-dark(#565d78,#9ca3bf);--line:light-dark(#cdd2e2,#2a3050);--panel:light-dark(#fff,#171b30);--gold:#f2b632;--goldink:light-dark(#805a00,#f2b632);--velvet:#14606b;--disp:'Bebas Neue',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+:host{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.gt,h2{font-family:var(--disp);font-weight:400;letter-spacing:.03em;line-height:1.05;margin:0}
+.gt{font-size:clamp(34px,5vw,54px)}.gt span{color:var(--goldink)}h2{font-size:28px;margin-bottom:8px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1400}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;font-weight:600;text-decoration:none;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{border-color:var(--gold)}
+select,input[type=text],textarea{min-height:44px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);max-width:100%}
+.play,.req{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.play,.req{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:var(--velvet);color:#fff;border-radius:14px;padding:18px;
+ -webkit-mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.no{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--disp);font-size:36px}.no em{font:600 13px Archivo,sans-serif}
+#qr{width:min(100%,380px);aspect-ratio:1;margin:8px auto;background:#fff;color:#151515;border-radius:6px;display:grid;place-items:center;text-align:center}#qr svg{width:100%;height:100%;display:block}
+.ticket a{color:#fff;display:block;text-align:center;font-size:14px}
+.ans{background:var(--panel);border:1.5px solid var(--line);border-top:8px solid var(--gold);border-radius:14px;padding:24px;display:grid;gap:14px;min-height:340px;align-content:center}
+.fact{border-bottom:1px solid var(--line);padding-bottom:8px}.fact b{display:block;font-size:13px;color:var(--mute)}
+.fact div{font-family:var(--disp);font-size:32px;line-height:1.1;letter-spacing:.02em}.fact div.q{color:var(--line)}
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.n{width:48px;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+.n.done{background:var(--ink);color:var(--bg)}.n.cur{box-shadow:0 0 0 3px var(--gold)}.n.dud{text-decoration:line-through}
+summary{cursor:pointer;font-weight:800;min-height:44px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;min-height:40px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.fld{display:grid;gap:4px;margin-bottom:14px}.fld label{font-weight:600}textarea{width:100%;min-height:72px}
+pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:14px}
+</style>
+
+<header class="wrap top"><h2 class="gt">TV <span>Edition</span></h2>
+<nav class="tabs" aria-label="Views"><a href="#tv" id="tPlay">Play</a><a href="#tv-request" id="tReq">Request a deck</a></nav></header>
+
+<div id="vPlay">
+<div class="wrap row"><label for="deckSel">Deck</label><select id="deckSel"></select><span id="progress" class="hint"></span></div>
+<main class="wrap play">
+ <div>
+  <div class="ticket">
+   <div class="no"><span id="cardNo"></span><em id="cardPos"></em></div>
+   <div id="qr" role="img" aria-label="QR code that opens this card's clip on YouTube"></div>
+   <a id="here" href="#" target="_blank" rel="noopener">Or play it on this device</a>
+  </div>
+  <p class="hint" style="margin:12px 0">YouTube shows the video title, which often names the show. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
+  <div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next card</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
+ </div>
+ <section class="ans" id="ans" aria-live="polite"></section>
+</main>
+<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
+<section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Show</th><th>Started</th><th>Seasons</th><th>Main cast</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
+</div>
+
+<div id="vReq" hidden><main class="wrap req">
+ <div>
+  <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName" value="Our TV night"></div>
+  <div class="fld"><label for="rSize">Number of clips: <span id="sizeV"></span></label><input type="range" id="rSize" min="10" max="60" step="5" value="30"></div>
+  <div class="fld"><label for="rPlayers">Who's playing (ages, favorite kinds of shows)</label><textarea id="rPlayers"></textarea></div>
+  <h2>Theme songs and quotes</h2><div id="sTyp"></div><h2>Decade the show started</h2><div id="sDec"></div><h2>Genres</h2><div id="sGen"></div><h2>Difficulty</h2><div id="sDif"></div>
+  <div class="fld"><label for="rRating">Highest TV rating</label><select id="rRating"><option>TV-G</option><option>TV-PG</option><option selected>TV-14</option><option>TV-MA</option></select></div>
+  <div class="fld"><label for="rLike">Shows or actors to include</label><textarea id="rLike"></textarea></div>
+  <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
+ </div>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude.</p><pre id="rOut"></pre>
+ <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
+</main></div>
+
+</template>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
+<script>
+{
+// CARD LIBRARY: every card in every DECKS list. Never delete or replace a deck when adding one.
+// The only removals are duds (db collection "duds", doc data {game,clip}).
+const LIB=(()=>{
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+ const c=read('lib:v1')||{},duds=new Set(c.duds||[]),seen=new Set(c.seen||[]),subs=[];let decks=c.decks||[],db=null,note='';
+ const save=()=>{try{localStorage.setItem('lib:v1',JSON.stringify({duds:[...duds],seen:[...seen],decks}))}catch(e){}};
+ const changed=()=>{save();subs.forEach(f=>f())};
+ const fail=()=>{note='Could not save to the artifact. The change is kept in this browser only.';changed()};
+ (async()=>{try{db=await window.claude?.use('db');if(!db)return;
+  db.collection('duds').onSnapshot(q=>{duds.clear();q.docs.forEach(d=>{const v=d.data();duds.add(v.game+':'+v.clip)});changed()},fail);
+  db.collection('decks').onSnapshot(q=>{decks=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.made-a.made);changed()},fail);
+ }catch(e){fail()}})();
+ return {
+  on:f=>subs.push(f),note:()=>note,
+  isDud:(g,clip)=>duds.has(g+':'+clip),
+  toggle(g,clip){const k=g+':'+clip,was=duds.has(k);if(was)duds.delete(k);else duds.add(k);changed();
+   if(db){const r=db.doc('duds/'+g+'_'+clip);(was?r.delete():r.set({game:g,clip})).catch(fail)}},
+  see(g,clip){seen.add(g+':'+clip);save()},
+  pool(g,all,i){const m=new Map();all.forEach(d=>d.songs.forEach(x=>{if(!m.has(x[i])&&!duds.has(g+':'+x[i]))m.set(x[i],x)}));return [...m.values()]},
+  build(g,all,i,lv,size,level){
+   const mix=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
+   const p=this.pool(g,all,i).filter(x=>!level||x[lv]===level);
+   const ids=mix(p.filter(x=>!seen.has(g+':'+x[i]))).concat(mix(p.filter(x=>seen.has(g+':'+x[i])))).slice(0,size||p.length).map(x=>x[i]);
+   if(!ids.length)return null;
+   const made=Date.now(),d={game:g,made,ids,name:'My deck '+(decks.filter(x=>x.game===g).length+1)},id=g+'_'+made;
+   decks=[{...d,id},...decks];changed();if(db)db.doc('decks/'+id).set(d).catch(fail);return id},
+  built(g,all,i){const m=new Map();all.forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));
+   return decks.filter(d=>d.game===g).map(d=>({id:d.id,name:d.name,spoilerSheet:false,songs:d.ids.map(c=>m.get(c)).filter(Boolean).map((x,n)=>[n+1,...x.slice(1)])})).filter(d=>d.songs.length)}
+ }})();
+const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));return r};
+const music=(root=>{
+new MutationObserver(()=>{for(const c of root.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(root,{childList:true,subtree:true});
+// [no, title, artist, year, genre, level, spotifyId, streams, why, album, singleFirst]
+const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
+[1,"I've Just Seen a Face","The Beatles",1965,"Folk rock","Hard","788U1Sqej9M6c4iikuDGxO","96M","Beatles deep cut: everyone knows the voice, few can name the song.","Help!",0],
+[2,"December, 1963 (Oh, What a Night)","The Four Seasons",1975,"Pop / disco","Easy","1hQFF33xi8ruavZNyovtUN","686M","The group's biggest single; a crowd-pleaser.","Who Loves You",0],
+[3,"Already Gone","Eagles",1974,"Country rock","Medium","0CKxrnF9KplS21LTjkkqsW","~100M","Radio staple that isn't one of the famous Eagles hits; the chorus gives away the title.","On the Border",0],
+[4,"Brandy (You're a Fine Girl)","Looking Glass",1972,"Soft rock","Medium","2BY7ALEWdloFHgQZG6VMLA","666M","Classic one-hit wonder: everyone sings along, almost nobody knows the band.","Looking Glass",0],
+[5,"Weekend in New England","Barry Manilow",1976,"Pop ballad","Medium","5XWmnuSMexMy6WRYz5rSfq","","Family favorite; a hit in its day, less remembered than Mandy or Copacabana.","This One's for You",0],
+[6,"Lookin' Out My Back Door","Creedence Clearwater Revival",1970,"Roots rock","Medium","3RTUfvRgq3pYTf7XY0FIcS","390M","Instantly CCR, and the title is in the chorus.","Cosmo's Factory",0],
+[7,"Allentown","Billy Joel",1982,"Rock","Medium","59xhCcRskqyMtKzdvLZDfV","43M","Big-artist song that was a radio hit but is streamed far less than his classics.","The Nylon Curtain",0],
+[8,"Nikita","Elton John",1985,"Pop","Medium","3G0ENKW9vzV0SuYKaWFflI","250M","Mid-80s Elton people half-remember; good for decade arguments.","Ice on Fire",0],
+[9,"Tainted Love","Soft Cell",1981,"Synth-pop","Easy","58E1XVmZTODC67YNjneuXM","1.2B","Huge hook everyone knows, even if the band name is a stretch. A cover of a 1964 song.","Non-Stop Erotic Cabaret",1],
+[10,"Ain't Nobody","Rufus & Chaka Khan",1983,"R&B","Medium","53Za5vyGc1x7GxgJVRjRKc","446M","Famous hook; the credit (Rufus, not just Chaka Khan) trips people up.","Stompin' at the Savoy",0],
+[11,"Christmas Wrapping","The Waitresses",1981,"New wave / Christmas","Medium","3fKfaOmykiM66Jepua6rh8","70M","A beloved holiday song by a band almost nobody can name.","",1],
+[12,"Radiation Vibe","Fountains of Wayne",1996,"Power pop","Hard","3XApt3UvXtv8y9S6DrAxCL","","Family-favorite band, but their first single rather than Stacy's Mom.","Fountains of Wayne",0],
+[13,"Steal My Sunshine","Len",1999,"Alt-pop","Medium","4agp6oHofabdUedr0B1krj","190M","Textbook one-hit wonder; it sounds exactly like summer 1999.","You Can't Stop the Bum Rush",0],
+[14,"I'll Make a Man Out of You","Donny Osmond (Mulan)",1998,"Disney","Easy","28UMEtwyUUy5u0UWOVHwiI","486M","The movie is easy; the singer is the bonus question.","Mulan (Original Soundtrack)",0],
+[15,"Strawberry Wine","Deana Carter",1996,"Country","Medium","5Pgwi0iizu96RHxJ4xL3SH","247M","A big country hit by a lesser-known artist.","Did I Shave My Legs for This?",0],
+[16,"Closing Time","Semisonic",1998,"Alt-rock","Medium","4EnkwZd0UJAuHpNMMemQaA","627M","Popular song, band most people can't name.","Feeling Strangely Fine",0],
+[17,"1985","Bowling for Soup",2004,"Pop-punk","Medium","5oQcOu1omDykbIPSdSQQNJ","460M","A 2004 song about 1985; big song, mid-level band.","A Hangover You Don't Deserve",0],
+[18,"Where's Your Head At","Basement Jaxx",2001,"Electronic","Medium","25ys1lEf3z6lvkDEE5mG0R","161M","People know the riff from movies and ads but can't name it.","Rooty",0],
+[19,"How Long","Eagles",2007,"Country rock","Hard","0H6jZjuipyhpQqS72F6TGy","27M","Deep cut by a favorite band; it sounds 1970s, but this recording is from 2007.","Long Road Out of Eden",0],
+[20,"Ho Hey","The Lumineers",2012,"Folk-pop","Medium","0DwClY2t9YAWHBROMIgrXb","1.8B","Massive hit by a band older players may not know.","The Lumineers",0],
+[21,"Shut Up and Dance","Walk the Moon",2014,"Pop-rock","Medium","4kbj5MwxO1bq9wjT5g9HaA","2.5B","Same profile: everyone knows the song, few know the band.","Talking Is Hard",1],
+[22,"Heat Waves","Glass Animals",2020,"Indie pop","Medium","3USxtqRwSYz57Ewm6wWRMp","4.0B","Only 2020s card: a huge hit by a band many won't know.","Dreamland",1]
+]}];
+const $=id=>root.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+function view(req){$('vPlay').hidden=req;$('vReq').hidden=!req;
+  $(req?'tReq':'tPlay').setAttribute('aria-current','page');$(req?'tPlay':'tReq').removeAttribute('aria-current')}
+/* ---------- play ---------- */
+const url=id=>'https://open.spotify.com/track/'+id;
+const decadeOf=y=>y<1970?'60s and earlier':(y<2000?String(y).slice(2,3)+'0s':String(Math.floor(y/10)*10)+'s');
+function albumLine(s){if(!s[9])return 'Released as a single';return s[10]?'Single first, then on the album <strong>'+esc(s[9])+'</strong>':'From the album <strong>'+esc(s[9])+'</strong>'}
+let deck,st;
+const key=d=>'songdeck:v1:'+d.id;
+function load(d){const s=store.get(key(d));if(!s||!Array.isArray(s.order)||s.order.length!==d.songs.length)return {order:d.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};return s}
+const save=()=>store.set(key(deck),st);
+const song=()=>deck.songs[st.order[st.pos]];
+function drawQR(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=2;let p='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+m)+','+(r+m)+'h1v1h-1z';
+  el.innerHTML='<svg viewBox="0 0 '+(n+2*m)+' '+(n+2*m)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+p+'" fill="#111"/></svg>'}
+const fact=(l,v,h)=>'<div class="fact'+(h?' hid':'')+'"><b>'+l+'</b><div>'+v+'</div></div>';
+function render(){const s=song(),no=s[0],shown=!!st.rev[no];
+  $('cardNo').textContent='No. '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;
+  $('lbl').innerHTML='No. '+esc(no)+'<small>'+(shown?'revealed':'now playing')+'</small>';
+  $('stage').classList.toggle('spinning',!shown);drawQR(url(s[6]));$('here').href=url(s[6]);
+  $('dud').classList.toggle('on',!!LIB.isDud('music',s[6]));$('dud').textContent=LIB.isDud('music',s[6])?'Dud: removed from library (undo)':'Mark as dud';
+  $('ans').innerHTML=shown
+   ?'<div class="facts">'+fact('Song',esc(s[1]))+fact('Artist',esc(s[2]))+fact('Year',esc(s[3]))+'</div><div class="alb">'+albumLine(s)+'</div><div class="tags"><span>'+esc(decadeOf(s[3]))+'</span><span>'+esc(s[4])+'</span><span>'+esc(s[5])+'</span></div>'+(s[8]?'<p class="why">'+esc(s[8])+'</p>':'')+'<button class="btn" id="hide" type="button">Hide answer</button>'
+   :'<div class="facts">'+fact('Song','?',1)+fact('Artist','?',1)+fact('Year','?',1)+'</div><p class="hint">Scan the code with a phone camera to play the song in Spotify. Guess the song, artist and year, then reveal.</p><button class="btn red" id="rev" type="button">Reveal answer</button>';
+  const rb=$('rev');if(rb)rb.addEventListener('click',()=>setRev(true));const hb=$('hide');if(hb)hb.addEventListener('click',()=>setRev(false));
+  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' played';
+  $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="chip-n'+(st.rev[n]?' done':'')+(LIB.isDud('music',deck.songs[i][6])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+  save()}
+function setRev(on){const n=song()[0];if(on){st.rev[n]=true;LIB.see('music',song()[6])}else delete st.rev[n];render();const b=$(on?'hide':'rev');if(b)b.focus()}
+function go(d){st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()}
+function sheet(){$('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr><td class="n">'+esc(s[0])+'</td><td>'+esc(s[1])+'</td><td>'+esc(s[2])+'</td><td class="n">'+esc(s[3])+'</td><td>'+(s[9]?esc(s[9])+(s[10]?' (single first)':''):'Single')+'</td><td>'+esc(s[4])+'</td><td>'+esc(s[5])+'</td><td class="n">'+esc(s[7]||'n/a')+'</td><td>'+esc(s[8])+'</td></tr>').join('')}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];st=load(deck);sheet();render()}
+$('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');
+$('deckSel').addEventListener('change',e=>pick(e.target.value));
+$('next').addEventListener('click',()=>go(1));$('prev').addEventListener('click',()=>go(-1));
+$('shuf').addEventListener('click',()=>{const a=st.order.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  const dn=a.filter(i=>st.rev[deck.songs[i][0]]),un=a.filter(i=>!st.rev[deck.songs[i][0]]);st.order=dn.concat(un);st.pos=un.length?dn.length:0;render()});
+$('dud').addEventListener('click',()=>LIB.toggle('music',song()[6]));
+$('nums').addEventListener('click',e=>{const b=e.target.closest('.chip-n');if(b){st.pos=+b.dataset.k;render()}});
+$('reset').addEventListener('click',()=>{st={order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};render();$('msg').textContent='Deck reset.'});
+$('copyDuds').addEventListener('click',()=>{const d=deck.songs.filter(x=>LIB.isDud('music',x[6])).map(x=>x[0]);const t=deck.name+' duds: '+(d.length?d.join(', '):'none');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('msg').textContent='Copied: '+t},()=>{$('msg').textContent=t});else $('msg').textContent=t});
+document.addEventListener('keydown',e=>{if(root.host.hidden||$('vPlay').hidden||e.composedPath()[0].closest?.('button,select,input,textarea,summary,a'))return;
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key===' '||e.key==='Enter'){e.preventDefault();setRev(!st.rev[song()[0]])}});
+
+/* ---------- request builder ---------- */
+const DEC=[['d60','60s and earlier',2],['d70','70s',25],['d80','80s',25],['d90','90s',23],['d00','2000s',15],['d10','2010s',8],['d20','2020s',2]];
+const GEN=[['rock','Rock',40],['pop','Pop',35],['rnb','R&B / soul',6],['country','Country',4],['elec','Electronic / dance',5],['hiphop','Hip-hop',0],['folk','Folk / acoustic',3],['disney','Disney / musicals',4],['xmas','Christmas',3],['other','Other',0]];
+const DIF=[['easy','Easy',15,'Big song for its decade, by a famous artist'],['med','Medium',65,'Less-played song by a famous artist, or a big song by a lesser-known one'],['hard','Hard',20,'Deep cut: lesser-known song by a well-known artist']];
+const RKEY='ftgme:request:v1';
+const DEF={name:'My first deck',size:50,players:'',max:'2',maxSp:'3',xmas:true,expl:true,ohw:true,art:'',avoid:'',more:'',w:{}};
+[...DEC,...GEN,...DIF].forEach(x=>DEF.w[x[0]]=x[2]);
+let R=Object.assign({},DEF,store.get(RKEY)||{});R.w=Object.assign({},DEF.w,R.w||{});
+function sliders(box,list,max){$(box).innerHTML=list.map(x=>'<div class="sl"><label for="w_'+x[0]+'">'+esc(x[1])+'</label><input type="range" id="w_'+x[0]+'" data-k="'+x[0]+'" min="0" max="'+max+'" step="1"><output class="p" id="p_'+x[0]+'"></output><output class="c" id="c_'+x[0]+'"></output>'+(x[3]?'<small>'+esc(x[3])+'</small>':'')+'</div>').join('')}
+sliders('sDec',DEC,50);sliders('sGen',GEN,60);sliders('sDif',DIF,100);
+function counts(list,total){const ws=list.map(x=>+R.w[x[0]]),sum=ws.reduce((a,b)=>a+b,0)||1;const raw=ws.map(w=>w/sum*total),fl=raw.map(Math.floor);let left=total-fl.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){fl[i]++;left--}});return {pct:ws.map(w=>Math.round(w/sum*100)),n:fl}}
+function lines(list,c,showN){return list.filter((x,i)=>c.n[i]>0||c.pct[i]>0).map(x=>{const i=list.indexOf(x);return '  '+x[1]+': '+c.pct[i]+'%'+(showN?' (about '+c.n[i]+')':'')}).join('\n')||'  (none set)'}
+const listOf=t=>t.split(/\n|,/).map(s=>s.trim()).filter(Boolean);
+function rRender(){const size=+R.size;$('rSizeV').textContent=size;
+  const parts=[[DEC,'sDec'],[GEN,'sGen'],[DIF,'sDif']].map(([l])=>{const c=counts(l,size);l.forEach((x,i)=>{$('p_'+x[0]).textContent=c.pct[i]+'%';$('c_'+x[0]).textContent=c.n[i]});return c});
+  const art=listOf(R.art),av=listOf(R.avoid);
+  $('rOut').textContent=['New deck request: '+(R.name||'Untitled deck'),'Number of songs: '+size,
+   'Players: '+(R.players.trim()||'(not given)'),
+   'Decades:\n'+lines(DEC,parts[0],true),'Genres (rough):\n'+lines(GEN,parts[1],false),'Difficulty:\n'+lines(DIF,parts[2],true),
+   'Rules: at most '+R.max+' songs per artist; at most '+R.maxSp+' Disney and '+R.maxSp+' Christmas songs; Christmas songs '+(R.xmas?'OK':'not wanted')+'; explicit lyrics '+(R.expl?'OK':'not OK')+'; one-hit wonders '+(R.ohw?'welcome':'not wanted')+'.',
+   'Artists the family asked for (include some, weight similar artists a bit more, don\'t let them take over):\n'+(art.length?art.map(a=>'  - '+a).join('\n'):'  (none)'),
+   'Leave out:\n'+(av.length?av.map(a=>'  - '+a).join('\n'):'  (nothing)'),
+   'Anything else: '+(R.more.trim()||'(nothing)'),
+   'This is a real deck, so build it sight unseen and send me only the no-titles summary.'].join('\n\n');
+  store.set(RKEY,R)}
+function rFill(){$('rName').value=R.name;$('rSize').value=R.size;$('rPlayers').value=R.players;$('rMax').value=R.max;$('rMaxSp').value=R.maxSp;
+  $('rXmas').checked=R.xmas;$('rExpl').checked=R.expl;$('rOhw').checked=R.ohw;$('rArt').value=R.art;$('rAvoid').value=R.avoid;$('rMore').value=R.more;
+  root.querySelectorAll('input[data-k]').forEach(i=>i.value=R.w[i.dataset.k]);rRender()}
+$('vReq').addEventListener('input',e=>{const t=e.target;if(t.dataset.k)R.w[t.dataset.k]=+t.value;
+  else{const m={rName:'name',rSize:'size',rPlayers:'players',rMax:'max',rMaxSp:'maxSp',rArt:'art',rAvoid:'avoid',rMore:'more',rXmas:'xmas',rExpl:'expl',rOhw:'ohw'}[t.id];if(m)R[m]=t.type==='checkbox'?t.checked:t.value}
+  rRender()});
+$('rCopy').addEventListener('click',()=>{const t=$('rOut').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('rMsg').textContent='Copied.'},()=>{$('rMsg').textContent='Select the text above and copy it.'});else $('rMsg').textContent='Select the text above and copy it.'});
+$('rReset').addEventListener('click',()=>{R=JSON.parse(JSON.stringify(DEF));rFill();$('rMsg').textContent='Back to defaults.'});
+
+pick(DECKS[0].id);rFill();
+function allDecks(){return [...DECKS,...LIB.built('music',DECKS,6)]}
+function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';render()}
+$('build').addEventListener('click',()=>{const id=LIB.build('music',DECKS,6,5,+$('bSize').value,$('bLevel').value);
+ if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
+LIB.on(libRefresh);libRefresh();
+return view})(mount('hostMusic','tMusic'));
+const movie=(root=>{
+// [no, movie, year, says it, lead cast, genre, level, youtubeId]. Newest deck goes first.
+const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
+[1,"Jaws",1975,"Roy Scheider","Roy Scheider, Robert Shaw, Richard Dreyfuss","Thriller","Easy","2I91DJZKRxs"],
+[2,"Finding Nemo",2003,"Ellen DeGeneres","Albert Brooks, Ellen DeGeneres, Alexander Gould","Animation","Easy","bEupAWRx_4s"],
+[3,"A Few Good Men",1992,"Jack Nicholson","Tom Cruise, Jack Nicholson, Demi Moore","Drama","Medium","9FnO3igOkOk"],
+[4,"The Wizard of Oz",1939,"Judy Garland","Judy Garland, Ray Bolger, Jack Haley, Bert Lahr","Family","Easy","uPnfuczOWb8"],
+[5,"Elf",2003,"Will Ferrell","Will Ferrell, James Caan, Zooey Deschanel","Comedy","Medium","9tIcnydrwFY"],
+[6,"Jerry Maguire",1996,"Cuba Gooding Jr.","Tom Cruise, Cuba Gooding Jr., Renée Zellweger","Comedy-drama","Medium","FCgy0dphOGc"],
+[7,"Back to the Future",1985,"Christopher Lloyd","Michael J. Fox, Christopher Lloyd, Lea Thompson","Sci-fi","Easy","pNLE2KnBJGo"],
+[8,"The Sixth Sense",1999,"Haley Joel Osment","Bruce Willis, Haley Joel Osment, Toni Collette","Thriller","Easy","RoYEEjtDYKw"],
+[9,"The Devil Wears Prada",2006,"Meryl Streep","Meryl Streep, Anne Hathaway, Emily Blunt","Comedy","Medium","a6MG--mTDZQ"],
+[10,"Apollo 13",1995,"Tom Hanks","Tom Hanks, Kevin Bacon, Bill Paxton","Drama","Medium","IkbptmgpE7s"],
+[11,"The Princess Bride",1987,"Mandy Patinkin","Cary Elwes, Robin Wright, Mandy Patinkin","Adventure","Medium","I73sP93-0xA"],
+[12,"Titanic",1997,"Leonardo DiCaprio","Leonardo DiCaprio, Kate Winslet, Billy Zane","Romance","Easy","RGYLarfJcmg"],
+[13,"Toy Story",1995,"Tim Allen","Tom Hanks, Tim Allen","Animation","Easy","kQNEhhNTRO0"],
+[14,"Forrest Gump",1994,"Tom Hanks","Tom Hanks, Robin Wright, Gary Sinise","Drama","Easy","SqOnkiQRCUU"]
+]}];
+const $=id=>root.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;
+ $(r?'tReq':'tPlay').setAttribute('aria-current','page');$(r?'tPlay':'tReq').removeAttribute('aria-current')}
+let deck,st;
+const fresh=()=>({order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}});
+const cur=()=>deck.songs[st.order[st.pos]];
+function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+ const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
+ el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
+function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube.com/watch?v='+s[7];
+ $('cardNo').textContent='Scene '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
+ $('dud').textContent=LIB.isDud('movie',s[7])?'Dud: removed from library (undo)':'Mark as dud';
+ const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
+ $('ans').innerHTML=f('Movie',s[1])+f('Year',s[2])+f('Who says it',s[3])+f('Lead cast',s[4])+
+  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">One point each for the movie, the year, the speaker and another lead.</p>')+
+  '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
+ $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('movie',s[7])}render();$('rev').focus()};
+ $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
+ $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('movie',deck.songs[i][7])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+ put('mqt:v1:'+deck.id,st)}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];const s=get('mqt:v1:'+deck.id);st=s&&s.order&&s.order.length===deck.songs.length?s:fresh();
+ $('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr>'+[0,1,2,3,4,6].map(i=>'<td>'+esc(s[i])+'</td>').join('')+'</tr>').join('');render()}
+const go=d=>{st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()};
+$('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');
+$('deckSel').onchange=e=>pick(e.target.value);$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('shuf').onclick=()=>{const seen=st.order.filter(i=>st.rev[deck.songs[i][0]]),un=st.order.filter(i=>!st.rev[deck.songs[i][0]]);
+ for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;render()};
+$('dud').onclick=()=>LIB.toggle('movie',cur()[7]);
+$('nums').onclick=e=>{const b=e.target.closest('.n');if(b){st.pos=+b.dataset.k;render()}};
+$('reset').onclick=()=>{st=fresh();render();$('msg').textContent='Deck reset.'};
+function copy(t,out){const fail=()=>{$(out).textContent='Copy this: '+t};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$(out).textContent='Copied.'},fail);else fail()}
+$('copyDuds').onclick=()=>copy(deck.name+' duds: '+(deck.songs.filter(x=>LIB.isDud('movie',x[7])).map(x=>x[0]).join(', ')||'none'),'msg');
+
+const GROUPS={sDec:['Decades',[['Before 1980',15],['1980s',20],['1990s',30],['2000s',20],['2010s',10],['2020s',5]]],
+ sGen:['Genres',[['Comedy',30],['Drama',20],['Action/adventure',20],['Animation/family',20],['Sci-fi/fantasy',10],['Thriller',5],['Romance',5],['Musical',0]]],
+ sDif:['Difficulty',[['Easy',40],['Medium',45],['Hard',15]]]};
+for(const [box,[,list]] of Object.entries(GROUPS))$(box).innerHTML=list.map(([l,v],i)=>'<div class="sl"><label for="'+box+i+'">'+l+'</label><input type="range" id="'+box+i+'" min="0" max="100" value="'+v+'"><output id="o'+box+i+'"></output></div>').join('');
+const FIELDS=()=>root.querySelectorAll('#vReq input,#vReq select,#vReq textarea');
+const saved=get('mqt:request')||{};FIELDS().forEach(e=>{if(saved[e.id]!==undefined)e.value=saved[e.id]});
+function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('mqt:request',data);$('sizeV').textContent=$('rSize').value;
+ const parts=Object.entries(GROUPS).map(([box,[title,list]])=>{const w=list.map((_,i)=>+$(box+i).value),sum=w.reduce((a,b)=>a+b,0)||1;
+  return title+':\n'+list.map(([l],i)=>{const p=Math.round(w[i]/sum*100);$('o'+box+i).textContent=p+'%';return w[i]?'  '+l+': '+p+'%':''}).filter(Boolean).join('\n')});
+ $('rOut').textContent=['New movie quote deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
+  'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
+  'Build it sight unseen: do not name any movies, actors or quotes in your replies.'].join('\n\n')}
+$('vReq').addEventListener('input',request);
+$('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
+pick(DECKS[0].id);request();
+function allDecks(){return [...DECKS,...LIB.built('movie',DECKS,7)]}
+function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('movie',DECKS,7).length+' cards';render()}
+$('build').addEventListener('click',()=>{const id=LIB.build('movie',DECKS,7,6,+$('bSize').value,$('bLevel').value);
+ if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
+LIB.on(libRefresh);libRefresh();
+return view})(mount('hostMovie','tMovie'));
+const tv=(root=>{
+// [no, movie, year, says it, lead cast, genre, level, youtubeId]. Newest deck goes first.
+const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
+[1,"Friends",1994,10,"Jennifer Aniston, Courteney Cox, Lisa Kudrow, Matt LeBlanc, Matthew Perry, David Schwimmer","Theme song","Easy","sLisEEwYZvw"],
+[2,"Seinfeld",1989,9,"Jerry Seinfeld, Julia Louis-Dreyfus, Jason Alexander, Michael Richards","Quote","Easy","RqlQYBcsq54"],
+[3,"Gilligan's Island",1964,3,"Bob Denver, Alan Hale Jr., Tina Louise","Theme song","Medium","yfSLuEj99d0"],
+[4,"Breaking Bad",2008,5,"Bryan Cranston, Aaron Paul, Anna Gunn","Quote","Medium","wMEq1mGpP5A"],
+[5,"The Fresh Prince of Bel-Air",1990,6,"Will Smith, James Avery, Alfonso Ribeiro","Theme song","Easy","YLm0zgkC6MU"],
+[6,"Full House",1987,8,"John Stamos, Bob Saget, Dave Coulier, Candace Cameron, Jodie Sweetin","Quote","Medium","gcyOoPDlSuU"],
+[7,"Cheers",1982,11,"Ted Danson, Shelley Long, Kirstie Alley, Rhea Perlman","Theme song","Easy","NcmaGpIwsJQ"],
+[8,"Parks and Recreation",2009,7,"Amy Poehler, Nick Offerman, Aziz Ansari","Quote","Medium","gSjM5B3QNlw"],
+[9,"Game of Thrones",2011,8,"Emilia Clarke, Kit Harington, Peter Dinklage","Theme song","Medium","0cfRjmZX7_U"],
+[10,"Diff'rent Strokes",1978,8,"Gary Coleman, Todd Bridges, Conrad Bain","Quote","Medium","g1trjusFWJA"],
+[11,"The Brady Bunch",1969,5,"Robert Reed, Florence Henderson, Ann B. Davis","Theme song","Easy","SfrfgXKKMXc"],
+[12,"The Big Bang Theory",2007,12,"Jim Parsons, Johnny Galecki, Kaley Cuoco","Quote","Easy","1MzIBecPdac"],
+[13,"The Office (US)",2005,9,"Steve Carell, Rainn Wilson, John Krasinski, Jenna Fischer","Theme song","Medium","wUlo9nIrOvg"]
+]}];
+const $=id=>root.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;
+ $(r?'tReq':'tPlay').setAttribute('aria-current','page');$(r?'tPlay':'tReq').removeAttribute('aria-current')}
+let deck,st;
+const fresh=()=>({order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}});
+const cur=()=>deck.songs[st.order[st.pos]];
+function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+ const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
+ el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
+function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube.com/watch?v='+s[7];
+ $('cardNo').textContent='Episode '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
+ $('dud').textContent=LIB.isDud('tv',s[7])?'Dud: removed from library (undo)':'Mark as dud';
+ const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
+ $('ans').innerHTML=f('TV show',s[1])+f('Year it started',s[2])+f('Number of seasons',s[3])+f('Main cast',s[4])+
+  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. One point each for the show, start year, seasons and a main cast member.</p>')+
+  '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
+ $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('tv',s[7])}render();$('rev').focus()};
+ $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
+ $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('tv',deck.songs[i][7])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+ put('tvt:v1:'+deck.id,st)}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];const s=get('tvt:v1:'+deck.id);st=s&&s.order&&s.order.length===deck.songs.length?s:fresh();
+ $('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr>'+[0,1,2,3,4,6].map(i=>'<td>'+esc(s[i])+'</td>').join('')+'</tr>').join('');render()}
+const go=d=>{st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()};
+$('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');
+$('deckSel').onchange=e=>pick(e.target.value);$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('shuf').onclick=()=>{const seen=st.order.filter(i=>st.rev[deck.songs[i][0]]),un=st.order.filter(i=>!st.rev[deck.songs[i][0]]);
+ for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;render()};
+$('dud').onclick=()=>LIB.toggle('tv',cur()[7]);
+$('nums').onclick=e=>{const b=e.target.closest('.n');if(b){st.pos=+b.dataset.k;render()}};
+$('reset').onclick=()=>{st=fresh();render();$('msg').textContent='Deck reset.'};
+function copy(t,out){const fail=()=>{$(out).textContent='Copy this: '+t};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$(out).textContent='Copied.'},fail);else fail()}
+$('copyDuds').onclick=()=>copy(deck.name+' duds: '+(deck.songs.filter(x=>LIB.isDud('tv',x[7])).map(x=>x[0]).join(', ')||'none'),'msg');
+
+const GROUPS={sTyp:['Clip types',[['Theme songs',50],['Quotes',50]]],
+ sDec:['Decade started',[['Before 1980',15],['1980s',20],['1990s',30],['2000s',20],['2010s',10],['2020s',5]]],
+ sGen:['Genres',[['Sitcom',45],['Drama',20],['Family/kids',15],['Animation',10],['Sci-fi/fantasy',5],['Crime',5],['Reality/game',0]]],
+ sDif:['Difficulty',[['Easy',40],['Medium',45],['Hard',15]]]};
+for(const [box,[,list]] of Object.entries(GROUPS))$(box).innerHTML=list.map(([l,v],i)=>'<div class="sl"><label for="'+box+i+'">'+l+'</label><input type="range" id="'+box+i+'" min="0" max="100" value="'+v+'"><output id="o'+box+i+'"></output></div>').join('');
+const FIELDS=()=>root.querySelectorAll('#vReq input,#vReq select,#vReq textarea');
+const saved=get('tvt:request')||{};FIELDS().forEach(e=>{if(saved[e.id]!==undefined)e.value=saved[e.id]});
+function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('tvt:request',data);$('sizeV').textContent=$('rSize').value;
+ const parts=Object.entries(GROUPS).map(([box,[title,list]])=>{const w=list.map((_,i)=>+$(box+i).value),sum=w.reduce((a,b)=>a+b,0)||1;
+  return title+':\n'+list.map(([l],i)=>{const p=Math.round(w[i]/sum*100);$('o'+box+i).textContent=p+'%';return w[i]?'  '+l+': '+p+'%':''}).filter(Boolean).join('\n')});
+ $('rOut').textContent=['New TV deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
+  'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
+  'Build it sight unseen: do not name any shows, actors or quotes in your replies.'].join('\n\n')}
+$('vReq').addEventListener('input',request);
+$('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
+pick(DECKS[0].id);request();
+function allDecks(){return [...DECKS,...LIB.built('tv',DECKS,7)]}
+function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('tv',DECKS,7).length+' cards';render()}
+$('build').addEventListener('click',()=>{const id=LIB.build('tv',DECKS,7,6,+$('bSize').value,$('bLevel').value);
+ if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
+LIB.on(libRefresh);libRefresh();
+return view})(mount('hostTv','tTv'));
+const games={music:['hostMusic','gMusic',music],movie:['hostMovie','gMovie',movie],tv:['hostTv','gTv',tv]};
+const route=()=>{const h=location.hash.slice(1),name=h.split('-')[0],on=games[name]?name:'music';
+ for(const [k,[host,tab]] of Object.entries(games)){document.getElementById(host).hidden=k!==on;const t=document.getElementById(tab);if(k===on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+ games[on][2](h.endsWith('request'))};
+addEventListener('hashchange',route);route();
+}
+</script>
+</html>
