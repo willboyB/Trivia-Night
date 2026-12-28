@@ -1,0 +1,75 @@
+{
+ "music": {
+  "decks": [
+   {"name":"Sample deck","spoilerSheet":true,"ids":["788U1Sqej9M6c4iikuDGxO","1hQFF33xi8ruavZNyovtUN","0CKxrnF9KplS21LTjkkqsW","2BY7ALEWdloFHgQZG6VMLA","5XWmnuSMexMy6WRYz5rSfq","3RTUfvRgq3pYTf7XY0FIcS","59xhCcRskqyMtKzdvLZDfV","3G0ENKW9vzV0SuYKaWFflI","58E1XVmZTODC67YNjneuXM","53Za5vyGc1x7GxgJVRjRKc","3fKfaOmykiM66Jepua6rh8","3XApt3UvXtv8y9S6DrAxCL","4agp6oHofabdUedr0B1krj","28UMEtwyUUy5u0UWOVHwiI","5Pgwi0iizu96RHxJ4xL3SH","4EnkwZd0UJAuHpNMMemQaA","5oQcOu1omDykbIPSdSQQNJ","25ys1lEf3z6lvkDEE5mG0R","0H6jZjuipyhpQqS72F6TGy","0DwClY2t9YAWHBROMIgrXb","4kbj5MwxO1bq9wjT5g9HaA","3USxtqRwSYz57Ewm6wWRMp"]},
+   {"name":"My deck 1","ids":["58E1XVmZTODC67YNjneuXM","2BY7ALEWdloFHgQZG6VMLA","3G0ENKW9vzV0SuYKaWFflI","28UMEtwyUUy5u0UWOVHwiI","59xhCcRskqyMtKzdvLZDfV","53Za5vyGc1x7GxgJVRjRKc","3XApt3UvXtv8y9S6DrAxCL","1hQFF33xi8ruavZNyovtUN","5Pgwi0iizu96RHxJ4xL3SH","3fKfaOmykiM66Jepua6rh8","4EnkwZd0UJAuHpNMMemQaA","0DwClY2t9YAWHBROMIgrXb","4agp6oHofabdUedr0B1krj","3RTUfvRgq3pYTf7XY0FIcS","5XWmnuSMexMy6WRYz5rSfq","4kbj5MwxO1bq9wjT5g9HaA","3USxtqRwSYz57Ewm6wWRMp","0CKxrnF9KplS21LTjkkqsW","25ys1lEf3z6lvkDEE5mG0R","0H6jZjuipyhpQqS72F6TGy","5oQcOu1omDykbIPSdSQQNJ","788U1Sqej9M6c4iikuDGxO"]},
+   {"name":"My deck 2","ids":["3fKfaOmykiM66Jepua6rh8","53Za5vyGc1x7GxgJVRjRKc","1hQFF33xi8ruavZNyovtUN","3G0ENKW9vzV0SuYKaWFflI","5oQcOu1omDykbIPSdSQQNJ","0CKxrnF9KplS21LTjkkqsW","4EnkwZd0UJAuHpNMMemQaA","59xhCcRskqyMtKzdvLZDfV","3XApt3UvXtv8y9S6DrAxCL","2BY7ALEWdloFHgQZG6VMLA","5Pgwi0iizu96RHxJ4xL3SH","0H6jZjuipyhpQqS72F6TGy","4agp6oHofabdUedr0B1krj","4kbj5MwxO1bq9wjT5g9HaA","5XWmnuSMexMy6WRYz5rSfq","3RTUfvRgq3pYTf7XY0FIcS","0DwClY2t9YAWHBROMIgrXb","25ys1lEf3z6lvkDEE5mG0R","28UMEtwyUUy5u0UWOVHwiI","58E1XVmZTODC67YNjneuXM","3USxtqRwSYz57Ewm6wWRMp","788U1Sqej9M6c4iikuDGxO"]},
+   {"name":"My deck 3","ids":["0H6jZjuipyhpQqS72F6TGy","3XApt3UvXtv8y9S6DrAxCL","788U1Sqej9M6c4iikuDGxO"]}
+  ],
+  "cards": [
+   {"id":"788U1Sqej9M6c4iikuDGxO","title":"I've Just Seen a Face","artist":"The Beatles","year":1965,"genre":"Folk rock","level":"Hard","streams":"96M","note":"Beatles deep cut: everyone knows the voice, few can name the song.","album":"Help!","singleFirst":0},
+   {"id":"1hQFF33xi8ruavZNyovtUN","title":"December, 1963 (Oh, What a Night)","artist":"The Four Seasons","year":1975,"genre":"Pop / disco","level":"Easy","streams":"686M","note":"The group's biggest single; a crowd-pleaser.","album":"Who Loves You","singleFirst":0},
+   {"id":"0CKxrnF9KplS21LTjkkqsW","title":"Already Gone","artist":"Eagles","year":1974,"genre":"Country rock","level":"Medium","streams":"~100M","note":"Radio staple that isn't one of the famous Eagles hits; the chorus gives away the title.","album":"On the Border","singleFirst":0},
+   {"id":"2BY7ALEWdloFHgQZG6VMLA","title":"Brandy (You're a Fine Girl)","artist":"Looking Glass","year":1972,"genre":"Soft rock","level":"Medium","streams":"666M","note":"Classic one-hit wonder: everyone sings along, almost nobody knows the band.","album":"Looking Glass","singleFirst":0},
+   {"id":"5XWmnuSMexMy6WRYz5rSfq","title":"Weekend in New England","artist":"Barry Manilow","year":1976,"genre":"Pop ballad","level":"Medium","streams":"","note":"Family favorite; a hit in its day, less remembered than Mandy or Copacabana.","album":"This One's for You","singleFirst":0},
+   {"id":"3RTUfvRgq3pYTf7XY0FIcS","title":"Lookin' Out My Back Door","artist":"Creedence Clearwater Revival","year":1970,"genre":"Roots rock","level":"Medium","streams":"390M","note":"Instantly CCR, and the title is in the chorus.","album":"Cosmo's Factory","singleFirst":0},
+   {"id":"59xhCcRskqyMtKzdvLZDfV","title":"Allentown","artist":"Billy Joel","year":1982,"genre":"Rock","level":"Medium","streams":"43M","note":"Big-artist song that was a radio hit but is streamed far less than his classics.","album":"The Nylon Curtain","singleFirst":0},
+   {"id":"3G0ENKW9vzV0SuYKaWFflI","title":"Nikita","artist":"Elton John","year":1985,"genre":"Pop","level":"Medium","streams":"250M","note":"Mid-80s Elton people half-remember; good for decade arguments.","album":"Ice on Fire","singleFirst":0},
+   {"id":"58E1XVmZTODC67YNjneuXM","title":"Tainted Love","artist":"Soft Cell","year":1981,"genre":"Synth-pop","level":"Easy","streams":"1.2B","note":"Huge hook everyone knows, even if the band name is a stretch. A cover of a 1964 song.","album":"Non-Stop Erotic Cabaret","singleFirst":1},
+   {"id":"53Za5vyGc1x7GxgJVRjRKc","title":"Ain't Nobody","artist":"Rufus & Chaka Khan","year":1983,"genre":"R&B","level":"Medium","streams":"446M","note":"Famous hook; the credit (Rufus, not just Chaka Khan) trips people up.","album":"Stompin' at the Savoy","singleFirst":0},
+   {"id":"3fKfaOmykiM66Jepua6rh8","title":"Christmas Wrapping","artist":"The Waitresses","year":1981,"genre":"New wave / Christmas","level":"Medium","streams":"70M","note":"A beloved holiday song by a band almost nobody can name.","album":"","singleFirst":1},
+   {"id":"3XApt3UvXtv8y9S6DrAxCL","title":"Radiation Vibe","artist":"Fountains of Wayne","year":1996,"genre":"Power pop","level":"Hard","streams":"","note":"Family-favorite band, but their first single rather than Stacy's Mom.","album":"Fountains of Wayne","singleFirst":0},
+   {"id":"4agp6oHofabdUedr0B1krj","title":"Steal My Sunshine","artist":"Len","year":1999,"genre":"Alt-pop","level":"Medium","streams":"190M","note":"Textbook one-hit wonder; it sounds exactly like summer 1999.","album":"You Can't Stop the Bum Rush","singleFirst":0},
+   {"id":"28UMEtwyUUy5u0UWOVHwiI","title":"I'll Make a Man Out of You","artist":"Donny Osmond (Mulan)","year":1998,"genre":"Disney","level":"Easy","streams":"486M","note":"The movie is easy; the singer is the bonus question.","album":"Mulan (Original Soundtrack)","singleFirst":0},
+   {"id":"5Pgwi0iizu96RHxJ4xL3SH","title":"Strawberry Wine","artist":"Deana Carter","year":1996,"genre":"Country","level":"Medium","streams":"247M","note":"A big country hit by a lesser-known artist.","album":"Did I Shave My Legs for This?","singleFirst":0},
+   {"id":"4EnkwZd0UJAuHpNMMemQaA","title":"Closing Time","artist":"Semisonic","year":1998,"genre":"Alt-rock","level":"Medium","streams":"627M","note":"Popular song, band most people can't name.","album":"Feeling Strangely Fine","singleFirst":0},
+   {"id":"5oQcOu1omDykbIPSdSQQNJ","title":"1985","artist":"Bowling for Soup","year":2004,"genre":"Pop-punk","level":"Medium","streams":"460M","note":"A 2004 song about 1985; big song, mid-level band.","album":"A Hangover You Don't Deserve","singleFirst":0},
+   {"id":"25ys1lEf3z6lvkDEE5mG0R","title":"Where's Your Head At","artist":"Basement Jaxx","year":2001,"genre":"Electronic","level":"Medium","streams":"161M","note":"People know the riff from movies and ads but can't name it.","album":"Rooty","singleFirst":0},
+   {"id":"0H6jZjuipyhpQqS72F6TGy","title":"How Long","artist":"Eagles","year":2007,"genre":"Country rock","level":"Hard","streams":"27M","note":"Deep cut by a favorite band; it sounds 1970s, but this recording is from 2007.","album":"Long Road Out of Eden","singleFirst":0},
+   {"id":"0DwClY2t9YAWHBROMIgrXb","title":"Ho Hey","artist":"The Lumineers","year":2012,"genre":"Folk-pop","level":"Medium","streams":"1.8B","note":"Massive hit by a band older players may not know.","album":"The Lumineers","singleFirst":0},
+   {"id":"4kbj5MwxO1bq9wjT5g9HaA","title":"Shut Up and Dance","artist":"Walk the Moon","year":2014,"genre":"Pop-rock","level":"Medium","streams":"2.5B","note":"Same profile: everyone knows the song, few know the band.","album":"Talking Is Hard","singleFirst":1},
+   {"id":"3USxtqRwSYz57Ewm6wWRMp","title":"Heat Waves","artist":"Glass Animals","year":2020,"genre":"Indie pop","level":"Medium","streams":"4.0B","note":"Only 2020s card: a huge hit by a band many won't know.","album":"Dreamland","singleFirst":1}
+  ]
+ },
+ "movie": {
+  "decks": [
+   {"name":"Sample deck","spoilerSheet":true,"ids":["2I91DJZKRxs","bEupAWRx_4s","9FnO3igOkOk","uPnfuczOWb8","9tIcnydrwFY","FCgy0dphOGc","pNLE2KnBJGo","RoYEEjtDYKw","a6MG--mTDZQ","IkbptmgpE7s","I73sP93-0xA","RGYLarfJcmg","kQNEhhNTRO0","SqOnkiQRCUU"]}
+  ],
+  "cards": [
+   {"id":"2I91DJZKRxs","title":"Jaws","year":1975,"speaker":"Roy Scheider","cast":"Roy Scheider, Robert Shaw, Richard Dreyfuss","genre":"Thriller","level":"Easy"},
+   {"id":"bEupAWRx_4s","title":"Finding Nemo","year":2003,"speaker":"Ellen DeGeneres","cast":"Albert Brooks, Ellen DeGeneres, Alexander Gould","genre":"Animation","level":"Easy"},
+   {"id":"9FnO3igOkOk","title":"A Few Good Men","year":1992,"speaker":"Jack Nicholson","cast":"Tom Cruise, Jack Nicholson, Demi Moore","genre":"Drama","level":"Medium"},
+   {"id":"uPnfuczOWb8","title":"The Wizard of Oz","year":1939,"speaker":"Judy Garland","cast":"Judy Garland, Ray Bolger, Jack Haley, Bert Lahr","genre":"Family","level":"Easy"},
+   {"id":"9tIcnydrwFY","title":"Elf","year":2003,"speaker":"Will Ferrell","cast":"Will Ferrell, James Caan, Zooey Deschanel","genre":"Comedy","level":"Medium"},
+   {"id":"FCgy0dphOGc","title":"Jerry Maguire","year":1996,"speaker":"Cuba Gooding Jr.","cast":"Tom Cruise, Cuba Gooding Jr., Renée Zellweger","genre":"Comedy-drama","level":"Medium"},
+   {"id":"pNLE2KnBJGo","title":"Back to the Future","year":1985,"speaker":"Christopher Lloyd","cast":"Michael J. Fox, Christopher Lloyd, Lea Thompson","genre":"Sci-fi","level":"Easy"},
+   {"id":"RoYEEjtDYKw","title":"The Sixth Sense","year":1999,"speaker":"Haley Joel Osment","cast":"Bruce Willis, Haley Joel Osment, Toni Collette","genre":"Thriller","level":"Easy"},
+   {"id":"a6MG--mTDZQ","title":"The Devil Wears Prada","year":2006,"speaker":"Meryl Streep","cast":"Meryl Streep, Anne Hathaway, Emily Blunt","genre":"Comedy","level":"Medium"},
+   {"id":"IkbptmgpE7s","title":"Apollo 13","year":1995,"speaker":"Tom Hanks","cast":"Tom Hanks, Kevin Bacon, Bill Paxton","genre":"Drama","level":"Medium"},
+   {"id":"I73sP93-0xA","title":"The Princess Bride","year":1987,"speaker":"Mandy Patinkin","cast":"Cary Elwes, Robin Wright, Mandy Patinkin","genre":"Adventure","level":"Medium"},
+   {"id":"RGYLarfJcmg","title":"Titanic","year":1997,"speaker":"Leonardo DiCaprio","cast":"Leonardo DiCaprio, Kate Winslet, Billy Zane","genre":"Romance","level":"Easy"},
+   {"id":"kQNEhhNTRO0","title":"Toy Story","year":1995,"speaker":"Tim Allen","cast":"Tom Hanks, Tim Allen","genre":"Animation","level":"Easy"},
+   {"id":"SqOnkiQRCUU","title":"Forrest Gump","year":1994,"speaker":"Tom Hanks","cast":"Tom Hanks, Robin Wright, Gary Sinise","genre":"Drama","level":"Easy"}
+  ]
+ },
+ "tv": {
+  "decks": [
+   {"name":"Sample deck","spoilerSheet":true,"ids":["sLisEEwYZvw","RqlQYBcsq54","yfSLuEj99d0","wMEq1mGpP5A","YLm0zgkC6MU","gcyOoPDlSuU","NcmaGpIwsJQ","gSjM5B3QNlw","0cfRjmZX7_U","g1trjusFWJA","SfrfgXKKMXc","1MzIBecPdac","wUlo9nIrOvg"]}
+  ],
+  "cards": [
+   {"id":"sLisEEwYZvw","title":"Friends","year":1994,"seasons":10,"cast":"Jennifer Aniston, Courteney Cox, Lisa Kudrow, Matt LeBlanc, Matthew Perry, David Schwimmer","type":"Theme song","level":"Easy"},
+   {"id":"RqlQYBcsq54","title":"Seinfeld","year":1989,"seasons":9,"cast":"Jerry Seinfeld, Julia Louis-Dreyfus, Jason Alexander, Michael Richards","type":"Quote","level":"Easy"},
+   {"id":"yfSLuEj99d0","title":"Gilligan's Island","year":1964,"seasons":3,"cast":"Bob Denver, Alan Hale Jr., Tina Louise","type":"Theme song","level":"Medium"},
+   {"id":"wMEq1mGpP5A","title":"Breaking Bad","year":2008,"seasons":5,"cast":"Bryan Cranston, Aaron Paul, Anna Gunn","type":"Quote","level":"Medium"},
+   {"id":"YLm0zgkC6MU","title":"The Fresh Prince of Bel-Air","year":1990,"seasons":6,"cast":"Will Smith, James Avery, Alfonso Ribeiro","type":"Theme song","level":"Easy"},
+   {"id":"gcyOoPDlSuU","title":"Full House","year":1987,"seasons":8,"cast":"John Stamos, Bob Saget, Dave Coulier, Candace Cameron, Jodie Sweetin","type":"Quote","level":"Medium"},
+   {"id":"NcmaGpIwsJQ","title":"Cheers","year":1982,"seasons":11,"cast":"Ted Danson, Shelley Long, Kirstie Alley, Rhea Perlman","type":"Theme song","level":"Easy"},
+   {"id":"gSjM5B3QNlw","title":"Parks and Recreation","year":2009,"seasons":7,"cast":"Amy Poehler, Nick Offerman, Aziz Ansari","type":"Quote","level":"Medium"},
+   {"id":"0cfRjmZX7_U","title":"Game of Thrones","year":2011,"seasons":8,"cast":"Emilia Clarke, Kit Harington, Peter Dinklage","type":"Theme song","level":"Medium"},
+   {"id":"g1trjusFWJA","title":"Diff'rent Strokes","year":1978,"seasons":8,"cast":"Gary Coleman, Todd Bridges, Conrad Bain","type":"Quote","level":"Medium"},
+   {"id":"SfrfgXKKMXc","title":"The Brady Bunch","year":1969,"seasons":5,"cast":"Robert Reed, Florence Henderson, Ann B. Davis","type":"Theme song","level":"Easy"},
+   {"id":"1MzIBecPdac","title":"The Big Bang Theory","year":2007,"seasons":12,"cast":"Jim Parsons, Johnny Galecki, Kaley Cuoco","type":"Quote","level":"Easy"},
+   {"id":"wUlo9nIrOvg","title":"The Office (US)","year":2005,"seasons":9,"cast":"Steve Carell, Rainn Wilson, John Krasinski, Jenna Fischer","type":"Theme song","level":"Medium"}
+  ]
+ }
+}

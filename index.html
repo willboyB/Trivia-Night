@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="description" content="A scan-and-play trivia party game for music, movies and TV."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>House Party Trivia</title>
-<meta name="claude:search" content="A scan-and-play party guessing game with music, movies and TV. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Trivia Night GitHub</title>
+<meta name="claude:search" content="A scan-and-play family guessing game with three tabs. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder. This copy reads its cards from a JSON file for hosting on GitHub Pages.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
 body{margin:0;background:light-dark(#f2eee7,#0f0f0f);color:light-dark(#161514,#f2eee7);font:16px/1.5 Archivo,system-ui,sans-serif}
 .hub{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid light-dark(#d8d0c3,#2c2b29)}
 .hub h1{margin:0;font-size:24px}
-.hub nav{display:flex;gap:6px}
+.hub nav{display:flex;flex-wrap:wrap;gap:6px}
 .hub a{min-height:44px;display:flex;align-items:center;padding:0 22px;border-radius:999px;border:1.5px solid light-dark(#d8d0c3,#2c2b29);color:inherit;text-decoration:none;font-weight:800}
 .hub a[aria-current=page]{background:light-dark(#161514,#f2eee7);color:light-dark(#f2eee7,#0f0f0f)}
 </style>
-<header class="hub"><h1>HOUSE PARTY <span style="color:#d7262b">TRIVIA</span></h1><nav aria-label="Game"><a href="#music" id="gMusic">Music</a><a href="#movie" id="gMovie">Movies</a><a href="#tv" id="gTv">TV</a></nav></header>
-<div id="hostMusic"></div><div id="hostMovie" hidden></div><div id="hostTv" hidden></div>
+<header class="hub"><h1>Family Trivia Night</h1><nav aria-label="Game"><a href="#night" id="gNight">Game night</a><a href="#create" id="gCreate">Saved decks</a><a href="#music" id="gMusic">Music</a><a href="#movie" id="gMovie">Movies</a><a href="#tv" id="gTv">TV</a></nav></header>
+<div id="hostMusic"></div><div id="hostMovie" hidden></div><div id="hostTv" hidden></div><div id="hostNight" hidden></div><div id="hostCreate" hidden></div>
 <template id="tMusic"><style>
 /* VOICE: a party game at the family table: bold, warm, quick to read from across a room.
    IDEA: a record sliding out of its sleeve: the white card is the sleeve, the record behind it is "now playing".
@@ -258,7 +259,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Movies or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude.</p><pre id="rOut"></pre>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
 </main></div>
 
@@ -334,34 +335,110 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Shows or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude.</p><pre id="rOut"></pre>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
 </main></div>
 
 </template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
+<!-- LATER (user's to-do, do not build until asked): more categories: video games, sports, history, geography, commercials and more. -->
+<template id="tNight"><style>
+:host{display:block;--line:light-dark(#d5d0e0,#34324a);--panel:light-dark(#fff,#1b1a26);--mute:light-dark(#5a5670,#a7a3bd);--gold:#f2b632}
+*{box-sizing:border-box;min-width:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#app{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+h2,h3,p{margin:0}h2{font:400 32px 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em}h3{font-size:17px}
+.mute,small{color:var(--mute)}small{display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn,input,select,textarea{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);padding:6px 12px;max-width:100%}
+.btn{cursor:pointer;font-weight:600}.btn.gold,.btn.on{background:var(--gold);border-color:var(--gold);color:#1b1400}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:grid;gap:3px;font-weight:600;font-size:14px}textarea{width:100%;min-height:80px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid,.round{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}.wide{grid-column:1/-1}
+.round{border:1.5px solid var(--line);border-radius:12px;padding:12px}.round>b{grid-column:1/-1}
+fieldset{grid-column:1/-1;border:1.5px solid var(--line);border-radius:8px}.chk{display:flex;gap:6px;align-items:center;min-height:36px}.chk input{min-height:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:#3b2a78;color:#fff;border-radius:14px;padding:16px;text-align:center;display:grid;gap:8px;align-content:center}.ticket a{color:#fff}
+#qr{width:min(100%,320px);aspect-ratio:1;margin:auto;background:#fff;color:#111;border-radius:6px;display:grid;place-items:center}#qr svg{width:100%;height:100%}
+.ans{background:var(--panel);border:1.5px solid var(--line);border-top:8px solid var(--gold);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:center}
+.fact{border-bottom:1px solid var(--line)}.fact div{font:400 28px/1.15 'Bebas Neue',Impact,sans-serif}
+.team{border-bottom:1px solid var(--line);padding-bottom:8px}.team>b{min-width:7em}.adj{margin-left:auto;display:flex;gap:6px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:800;min-height:44px}
+</style><div class="wrap" id="app"></div></template>
+<template id="tCreate"><style>
+:host{display:block;--line:light-dark(#d5d0e0,#34324a);--panel:light-dark(#fff,#1b1a26);--mute:light-dark(#5a5670,#a7a3bd);--gold:#f2b632}
+*{box-sizing:border-box;min-width:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#app{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+h2,h3,p{margin:0}h2{font:400 32px 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em}h3{font-size:17px}
+.mute,small{color:var(--mute)}small{display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn,input,select,textarea{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);padding:6px 12px;max-width:100%}
+.btn{cursor:pointer;font-weight:600}.btn.gold,.btn.on{background:var(--gold);border-color:var(--gold);color:#1b1400}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:grid;gap:3px;font-weight:600;font-size:14px}textarea{width:100%;min-height:80px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid,.round{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}.wide{grid-column:1/-1}
+.round{border:1.5px solid var(--line);border-radius:12px;padding:12px}.round>b{grid-column:1/-1}
+fieldset{grid-column:1/-1;border:1.5px solid var(--line);border-radius:8px}.chk{display:flex;gap:6px;align-items:center;min-height:36px}.chk input{min-height:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:#3b2a78;color:#fff;border-radius:14px;padding:16px;text-align:center;display:grid;gap:8px;align-content:center}.ticket a{color:#fff}
+#qr{width:min(100%,320px);aspect-ratio:1;margin:auto;background:#fff;color:#111;border-radius:6px;display:grid;place-items:center}#qr svg{width:100%;height:100%}
+.ans{background:var(--panel);border:1.5px solid var(--line);border-top:8px solid var(--gold);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:center}
+.fact{border-bottom:1px solid var(--line)}.fact div{font:400 28px/1.15 'Bebas Neue',Impact,sans-serif}
+.team{border-bottom:1px solid var(--line);padding-bottom:8px}.team>b{min-width:7em}.adj{margin-left:auto;display:flex;gap:6px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:800;min-height:44px}
+</style><div class="wrap">
+<h2>Saved decks</h2><p class="mute">Saved in this browser only. To put a deck on every device, add it to cards.json.</p><div id="saved"></div>
+</div></template>
 <script>
-{
+(async()=>{
+const loadFail=m=>{const p=document.createElement('p');p.setAttribute('role','alert');p.style.padding='16px';p.textContent=m;document.querySelector('.hub').after(p)};
+const K={music:['no','title','artist','year','genre','level','id','streams','note','album','singleFirst'],movie:['no','title','year','speaker','cast','genre','level','id'],tv:['no','title','year','seasons','cast','type','level','id']};
+const ID={music:/^[A-Za-z0-9]{22}$/,movie:/^[A-Za-z0-9_-]{11}$/,tv:/^[A-Za-z0-9_-]{11}$/};
+let FILE;
+try{const res=await fetch('cards.json',{cache:'no-cache'});if(!res.ok)throw new Error('the file was not found');FILE=await res.json()}
+catch(e){loadFail('Could not load cards.json: '+e.message+'. Keep it in the same folder as index.html and open the page from a web address, not from a saved file.');return}
+const LOADED={};
+for(const g of ['music','movie','tv']){const cards=new Map();
+ for(const c of FILE[g]?.cards||[]){if(!c||!ID[g].test(c.id)||!c.title){console.warn('Skipped a '+g+' card without a valid id and title',c);continue}cards.set(c.id,K[g].map(k=>k==='no'?0:c[k]??(k==='singleFirst'?0:'')))}
+ if(!cards.size){loadFail('cards.json has no usable '+g+' cards.');return}
+ const listed=(FILE[g].decks||[]).map((d,n)=>({id:'file'+n,name:String(d.name||'Deck '+(n+1)),spoilerSheet:!!d.spoilerSheet,rows:(d.ids||[]).map(x=>cards.get(x)).filter(Boolean)})).filter(d=>d.rows.length);
+ listed.push({id:'all',name:'All cards',spoilerSheet:false,rows:[...cards.values()]});
+ LOADED[g]=listed.map(({rows,...d})=>({...d,songs:rows.map((r,n)=>[n+1,...r.slice(1)])}))}
+
 // CARD LIBRARY: every card in every DECKS list. Never delete or replace a deck when adding one.
 // The only removals are duds (db collection "duds", doc data {game,clip}).
 const LIB=(()=>{
  const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
- const c=read('lib:v1')||{},duds=new Set(c.duds||[]),seen=new Set(c.seen||[]),subs=[];let decks=c.decks||[],db=null,note='';
- const save=()=>{try{localStorage.setItem('lib:v1',JSON.stringify({duds:[...duds],seen:[...seen],decks}))}catch(e){}};
+ const c=read('lib:v1')||{},extra=c.extra||{},duds=new Set(c.duds||[]),seen=new Set(c.seen||[]),subs=[];let decks=c.decks||[],db=null,note='';
+ const save=()=>{try{localStorage.setItem('lib:v1',JSON.stringify({duds:[...duds],seen:[...seen],decks,extra}))}catch(e){}};
  const changed=()=>{save();subs.forEach(f=>f())};
  const fail=()=>{note='Could not save to the artifact. The change is kept in this browser only.';changed()};
  (async()=>{try{db=await window.claude?.use('db');if(!db)return;
+  db.collection('cards').onSnapshot(q=>{for(const g in extra)delete extra[g];q.docs.forEach(d=>{const v=d.data();(extra[v.game]||(extra[v.game]=[])).push(v.row)});changed()},fail);
   db.collection('duds').onSnapshot(q=>{duds.clear();q.docs.forEach(d=>{const v=d.data();duds.add(v.game+':'+v.clip)});changed()},fail);
   db.collection('decks').onSnapshot(q=>{decks=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.made-a.made);changed()},fail);
  }catch(e){fail()}})();
+ const plus=(g,all)=>[...all,{songs:extra[g]||[]}];
  return {
+  everything(g,all){const i=g==='music'?6:7,m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));return m},
+  wasSeen:(g,id)=>seen.has(g+':'+id),list:()=>decks,
+  rename(id,name){decks=decks.map(d=>d.id===id?{...d,name}:d);changed();const d=decks.find(x=>x.id===id);if(db&&d){const {id:_,...v}=d;db.doc('decks/'+id).set(v).catch(fail)}},
+  remove(id){decks=decks.filter(d=>d.id!==id);changed();if(db)db.doc('decks/'+id).delete().catch(fail)},
+  async add(g,rows,i,name){const made=Date.now(),id=g+'_'+made,d={game:g,made,name,ids:rows.map(r=>r[i])};
+   extra[g]=[...(extra[g]||[]),...rows];decks=[{...d,id},...decks];changed();if(!db)return false;
+   try{for(const r of rows)await db.doc('cards/'+g+'_'+r[i]).set({game:g,row:r});await db.doc('decks/'+id).set(d);return true}catch(e){fail();return false}},
   on:f=>subs.push(f),note:()=>note,
   isDud:(g,clip)=>duds.has(g+':'+clip),
   toggle(g,clip){const k=g+':'+clip,was=duds.has(k);if(was)duds.delete(k);else duds.add(k);changed();
    if(db){const r=db.doc('duds/'+g+'_'+clip);(was?r.delete():r.set({game:g,clip})).catch(fail)}},
   see(g,clip){seen.add(g+':'+clip);save()},
-  pool(g,all,i){const m=new Map();all.forEach(d=>d.songs.forEach(x=>{if(!m.has(x[i])&&!duds.has(g+':'+x[i]))m.set(x[i],x)}));return [...m.values()]},
+  pool(g,all,i){const m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>{if(!m.has(x[i])&&!duds.has(g+':'+x[i]))m.set(x[i],x)}));return [...m.values()]},
   build(g,all,i,lv,size,level){
    const mix=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
    const p=this.pool(g,all,i).filter(x=>!level||x[lv]===level);
@@ -369,37 +446,15 @@ const LIB=(()=>{
    if(!ids.length)return null;
    const made=Date.now(),d={game:g,made,ids,name:'My deck '+(decks.filter(x=>x.game===g).length+1)},id=g+'_'+made;
    decks=[{...d,id},...decks];changed();if(db)db.doc('decks/'+id).set(d).catch(fail);return id},
-  built(g,all,i){const m=new Map();all.forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));
+  built(g,all,i){const m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));
    return decks.filter(d=>d.game===g).map(d=>({id:d.id,name:d.name,spoilerSheet:false,songs:d.ids.map(c=>m.get(c)).filter(Boolean).map((x,n)=>[n+1,...x.slice(1)])})).filter(d=>d.songs.length)}
  }})();
+const CATS={};
 const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));return r};
 const music=(root=>{
 new MutationObserver(()=>{for(const c of root.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(root,{childList:true,subtree:true});
 // [no, title, artist, year, genre, level, spotifyId, streams, why, album, singleFirst]
-const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
-[1,"I've Just Seen a Face","The Beatles",1965,"Folk rock","Hard","788U1Sqej9M6c4iikuDGxO","96M","Beatles deep cut: everyone knows the voice, few can name the song.","Help!",0],
-[2,"December, 1963 (Oh, What a Night)","The Four Seasons",1975,"Pop / disco","Easy","1hQFF33xi8ruavZNyovtUN","686M","The group's biggest single; a crowd-pleaser.","Who Loves You",0],
-[3,"Already Gone","Eagles",1974,"Country rock","Medium","0CKxrnF9KplS21LTjkkqsW","~100M","Radio staple that isn't one of the famous Eagles hits; the chorus gives away the title.","On the Border",0],
-[4,"Brandy (You're a Fine Girl)","Looking Glass",1972,"Soft rock","Medium","2BY7ALEWdloFHgQZG6VMLA","666M","Classic one-hit wonder: everyone sings along, almost nobody knows the band.","Looking Glass",0],
-[5,"Weekend in New England","Barry Manilow",1976,"Pop ballad","Medium","5XWmnuSMexMy6WRYz5rSfq","","Family favorite; a hit in its day, less remembered than Mandy or Copacabana.","This One's for You",0],
-[6,"Lookin' Out My Back Door","Creedence Clearwater Revival",1970,"Roots rock","Medium","3RTUfvRgq3pYTf7XY0FIcS","390M","Instantly CCR, and the title is in the chorus.","Cosmo's Factory",0],
-[7,"Allentown","Billy Joel",1982,"Rock","Medium","59xhCcRskqyMtKzdvLZDfV","43M","Big-artist song that was a radio hit but is streamed far less than his classics.","The Nylon Curtain",0],
-[8,"Nikita","Elton John",1985,"Pop","Medium","3G0ENKW9vzV0SuYKaWFflI","250M","Mid-80s Elton people half-remember; good for decade arguments.","Ice on Fire",0],
-[9,"Tainted Love","Soft Cell",1981,"Synth-pop","Easy","58E1XVmZTODC67YNjneuXM","1.2B","Huge hook everyone knows, even if the band name is a stretch. A cover of a 1964 song.","Non-Stop Erotic Cabaret",1],
-[10,"Ain't Nobody","Rufus & Chaka Khan",1983,"R&B","Medium","53Za5vyGc1x7GxgJVRjRKc","446M","Famous hook; the credit (Rufus, not just Chaka Khan) trips people up.","Stompin' at the Savoy",0],
-[11,"Christmas Wrapping","The Waitresses",1981,"New wave / Christmas","Medium","3fKfaOmykiM66Jepua6rh8","70M","A beloved holiday song by a band almost nobody can name.","",1],
-[12,"Radiation Vibe","Fountains of Wayne",1996,"Power pop","Hard","3XApt3UvXtv8y9S6DrAxCL","","Family-favorite band, but their first single rather than Stacy's Mom.","Fountains of Wayne",0],
-[13,"Steal My Sunshine","Len",1999,"Alt-pop","Medium","4agp6oHofabdUedr0B1krj","190M","Textbook one-hit wonder; it sounds exactly like summer 1999.","You Can't Stop the Bum Rush",0],
-[14,"I'll Make a Man Out of You","Donny Osmond (Mulan)",1998,"Disney","Easy","28UMEtwyUUy5u0UWOVHwiI","486M","The movie is easy; the singer is the bonus question.","Mulan (Original Soundtrack)",0],
-[15,"Strawberry Wine","Deana Carter",1996,"Country","Medium","5Pgwi0iizu96RHxJ4xL3SH","247M","A big country hit by a lesser-known artist.","Did I Shave My Legs for This?",0],
-[16,"Closing Time","Semisonic",1998,"Alt-rock","Medium","4EnkwZd0UJAuHpNMMemQaA","627M","Popular song, band most people can't name.","Feeling Strangely Fine",0],
-[17,"1985","Bowling for Soup",2004,"Pop-punk","Medium","5oQcOu1omDykbIPSdSQQNJ","460M","A 2004 song about 1985; big song, mid-level band.","A Hangover You Don't Deserve",0],
-[18,"Where's Your Head At","Basement Jaxx",2001,"Electronic","Medium","25ys1lEf3z6lvkDEE5mG0R","161M","People know the riff from movies and ads but can't name it.","Rooty",0],
-[19,"How Long","Eagles",2007,"Country rock","Hard","0H6jZjuipyhpQqS72F6TGy","27M","Deep cut by a favorite band; it sounds 1970s, but this recording is from 2007.","Long Road Out of Eden",0],
-[20,"Ho Hey","The Lumineers",2012,"Folk-pop","Medium","0DwClY2t9YAWHBROMIgrXb","1.8B","Massive hit by a band older players may not know.","The Lumineers",0],
-[21,"Shut Up and Dance","Walk the Moon",2014,"Pop-rock","Medium","4kbj5MwxO1bq9wjT5g9HaA","2.5B","Same profile: everyone knows the song, few know the band.","Talking Is Hard",1],
-[22,"Heat Waves","Glass Animals",2020,"Indie pop","Medium","3USxtqRwSYz57Ewm6wWRMp","4.0B","Only 2020s card: a huge hit by a band many won't know.","Dreamland",1]
-]}];
+const DECKS=LOADED['music'];
 const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -486,30 +541,16 @@ $('rReset').addEventListener('click',()=>{R=JSON.parse(JSON.stringify(DEF));rFil
 
 pick(DECKS[0].id);rFill();
 function allDecks(){return [...DECKS,...LIB.built('music',DECKS,6)]}
-function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
+function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';render()}
 $('build').addEventListener('click',()=>{const id=LIB.build('music',DECKS,6,5,+$('bSize').value,$('bLevel').value);
  if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
+CATS.music={decks:DECKS,i:6,lv:5,all:allDecks};
 return view})(mount('hostMusic','tMusic'));
 const movie=(root=>{
 // [no, movie, year, says it, lead cast, genre, level, youtubeId]. Newest deck goes first.
-const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
-[1,"Jaws",1975,"Roy Scheider","Roy Scheider, Robert Shaw, Richard Dreyfuss","Thriller","Easy","2I91DJZKRxs"],
-[2,"Finding Nemo",2003,"Ellen DeGeneres","Albert Brooks, Ellen DeGeneres, Alexander Gould","Animation","Easy","bEupAWRx_4s"],
-[3,"A Few Good Men",1992,"Jack Nicholson","Tom Cruise, Jack Nicholson, Demi Moore","Drama","Medium","9FnO3igOkOk"],
-[4,"The Wizard of Oz",1939,"Judy Garland","Judy Garland, Ray Bolger, Jack Haley, Bert Lahr","Family","Easy","uPnfuczOWb8"],
-[5,"Elf",2003,"Will Ferrell","Will Ferrell, James Caan, Zooey Deschanel","Comedy","Medium","9tIcnydrwFY"],
-[6,"Jerry Maguire",1996,"Cuba Gooding Jr.","Tom Cruise, Cuba Gooding Jr., Renée Zellweger","Comedy-drama","Medium","FCgy0dphOGc"],
-[7,"Back to the Future",1985,"Christopher Lloyd","Michael J. Fox, Christopher Lloyd, Lea Thompson","Sci-fi","Easy","pNLE2KnBJGo"],
-[8,"The Sixth Sense",1999,"Haley Joel Osment","Bruce Willis, Haley Joel Osment, Toni Collette","Thriller","Easy","RoYEEjtDYKw"],
-[9,"The Devil Wears Prada",2006,"Meryl Streep","Meryl Streep, Anne Hathaway, Emily Blunt","Comedy","Medium","a6MG--mTDZQ"],
-[10,"Apollo 13",1995,"Tom Hanks","Tom Hanks, Kevin Bacon, Bill Paxton","Drama","Medium","IkbptmgpE7s"],
-[11,"The Princess Bride",1987,"Mandy Patinkin","Cary Elwes, Robin Wright, Mandy Patinkin","Adventure","Medium","I73sP93-0xA"],
-[12,"Titanic",1997,"Leonardo DiCaprio","Leonardo DiCaprio, Kate Winslet, Billy Zane","Romance","Easy","RGYLarfJcmg"],
-[13,"Toy Story",1995,"Tim Allen","Tom Hanks, Tim Allen","Animation","Easy","kQNEhhNTRO0"],
-[14,"Forrest Gump",1994,"Tom Hanks","Tom Hanks, Robin Wright, Gary Sinise","Drama","Easy","SqOnkiQRCUU"]
-]}];
+const DECKS=LOADED['movie'];
 const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -528,7 +569,7 @@ function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube
  $('dud').textContent=LIB.isDud('movie',s[7])?'Dud: removed from library (undo)':'Mark as dud';
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
  $('ans').innerHTML=f('Movie',s[1])+f('Year',s[2])+f('Who says it',s[3])+f('Lead cast',s[4])+
-  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">One point each for the movie, the year, the speaker and another lead.</p>')+
+  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">5 points for the movie, up to 5 for the year, and up to 5 for the speaker and lead actors.</p>')+
   '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
  $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('movie',s[7])}render();$('rev').focus()};
  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
@@ -563,29 +604,16 @@ $('vReq').addEventListener('input',request);
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('movie',DECKS,7)]}
-function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
+function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('movie',DECKS,7).length+' cards';render()}
 $('build').addEventListener('click',()=>{const id=LIB.build('movie',DECKS,7,6,+$('bSize').value,$('bLevel').value);
  if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
+CATS.movie={cols:{speaker:3,cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostMovie','tMovie'));
 const tv=(root=>{
 // [no, movie, year, says it, lead cast, genre, level, youtubeId]. Newest deck goes first.
-const DECKS=[{id:'sample',name:'Sample deck',spoilerSheet:true,songs:[
-[1,"Friends",1994,10,"Jennifer Aniston, Courteney Cox, Lisa Kudrow, Matt LeBlanc, Matthew Perry, David Schwimmer","Theme song","Easy","sLisEEwYZvw"],
-[2,"Seinfeld",1989,9,"Jerry Seinfeld, Julia Louis-Dreyfus, Jason Alexander, Michael Richards","Quote","Easy","RqlQYBcsq54"],
-[3,"Gilligan's Island",1964,3,"Bob Denver, Alan Hale Jr., Tina Louise","Theme song","Medium","yfSLuEj99d0"],
-[4,"Breaking Bad",2008,5,"Bryan Cranston, Aaron Paul, Anna Gunn","Quote","Medium","wMEq1mGpP5A"],
-[5,"The Fresh Prince of Bel-Air",1990,6,"Will Smith, James Avery, Alfonso Ribeiro","Theme song","Easy","YLm0zgkC6MU"],
-[6,"Full House",1987,8,"John Stamos, Bob Saget, Dave Coulier, Candace Cameron, Jodie Sweetin","Quote","Medium","gcyOoPDlSuU"],
-[7,"Cheers",1982,11,"Ted Danson, Shelley Long, Kirstie Alley, Rhea Perlman","Theme song","Easy","NcmaGpIwsJQ"],
-[8,"Parks and Recreation",2009,7,"Amy Poehler, Nick Offerman, Aziz Ansari","Quote","Medium","gSjM5B3QNlw"],
-[9,"Game of Thrones",2011,8,"Emilia Clarke, Kit Harington, Peter Dinklage","Theme song","Medium","0cfRjmZX7_U"],
-[10,"Diff'rent Strokes",1978,8,"Gary Coleman, Todd Bridges, Conrad Bain","Quote","Medium","g1trjusFWJA"],
-[11,"The Brady Bunch",1969,5,"Robert Reed, Florence Henderson, Ann B. Davis","Theme song","Easy","SfrfgXKKMXc"],
-[12,"The Big Bang Theory",2007,12,"Jim Parsons, Johnny Galecki, Kaley Cuoco","Quote","Easy","1MzIBecPdac"],
-[13,"The Office (US)",2005,9,"Steve Carell, Rainn Wilson, John Krasinski, Jenna Fischer","Theme song","Medium","wUlo9nIrOvg"]
-]}];
+const DECKS=LOADED['tv'];
 const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -604,7 +632,7 @@ function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube
  $('dud').textContent=LIB.isDud('tv',s[7])?'Dud: removed from library (undo)':'Mark as dud';
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
  $('ans').innerHTML=f('TV show',s[1])+f('Year it started',s[2])+f('Number of seasons',s[3])+f('Main cast',s[4])+
-  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. One point each for the show, start year, seasons and a main cast member.</p>')+
+  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. 5 points for the show, 3 for the seasons, and up to 5 each for the start year and the main cast.</p>')+
   '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
  $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('tv',s[7])}render();$('rev').focus()};
  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
@@ -640,17 +668,177 @@ $('vReq').addEventListener('input',request);
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('tv',DECKS,7)]}
-function libRefresh(){const now=deck.id;$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
+function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('tv',DECKS,7).length+' cards';render()}
 $('build').addEventListener('click',()=>{const id=LIB.build('tv',DECKS,7,6,+$('bSize').value,$('bLevel').value);
  if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
+CATS.tv={cols:{cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostTv','tTv'));
 const games={music:['hostMusic','gMusic',music],movie:['hostMovie','gMovie',movie],tv:['hostTv','gTv',tv]};
 const route=()=>{const h=location.hash.slice(1),name=h.split('-')[0],on=games[name]?name:'music';
  for(const [k,[host,tab]] of Object.entries(games)){document.getElementById(host).hidden=k!==on;const t=document.getElementById(tab);if(k===on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
  games[on][2](h.endsWith('request'))};
 addEventListener('hashchange',route);route();
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAMES={music:'Music',movie:'Movies',tv:'TV'};
+// which card columns are scored, per category: [key, label, column]
+const FIELDS={music:[['title','Title',1],['artist','Artist',2],['year','Year',3]],
+ movie:[['title','Movie',1],['year','Year',2],['speaker','Speaker',3],['cast','Lead cast',4]],
+ tv:[['title','Show',1],['year','Start year',2],['seasons','Seasons',3],['cast','Main cast',4]]};
+const clipUrl=(g,c)=>g==='music'?'https://open.spotify.com/track/'+encodeURIComponent(c[CATS.music.i]):'https://www.youtube.com/watch?v='+encodeURIComponent(c[CATS[g].i]);
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const shuffle=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
+const rootOf=(host,tpl)=>mount(host,tpl);
+
+/* ---------- game night ---------- */
+const night=(()=>{
+const root=rootOf('hostNight','tNight'),app=root.getElementById('app'),$=id=>root.getElementById(id);
+const defPts=()=>({music:{title:5,artist:5,year:5},movie:{title:5,year:5,both:5,leads:4,speaker:3},tv:{title:5,year:5,seasons:3,cast:5}});
+const PTS_LABELS={both:'Speaker and all leads',leads:'All lead actors only',speaker:'Speaker only',cast:'All main cast',year:'Exact year'};
+// carry a saved game over from the earlier 1-point scoring without losing what was marked
+function upgrade(v){if(v.v===3)return v;if(v.v===2){v.pts.tv.seasons=3;v.v=3;return v}v.pts=defPts();delete v.near;v.v=3;
+ for(const by of Object.values(v.awards||{}))for(const f of Object.values(by)){if(f.year!==undefined)f.year=f.year===1?0:1;if(f.cast!==undefined)f.cast=0}
+ return v}
+const names=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
+// f: what one team got. year = years off (5 means 5 or more), cast = how many of the cast they missed
+function points(g,f,card,P){let n=(f.title?P.title:0)+(f.year!==undefined&&f.year<5?Math.max(0,P.year-f.year):0);
+ if(g==='music')return n+(f.artist?P.artist:0);
+ if(g==='tv')return n+(f.seasons?P.seasons:0)+(f.cast!==undefined?Math.max(0,P.cast-f.cast):0);
+ if(!card)return n;
+ const speaker=card[CATS.movie.cols.speaker],leadSpeaks=names(card[CATS.movie.cols.cast]).includes(speaker),all=f.cast===0;
+ if(all&&(f.speaker||leadSpeaks))return n+P.both;
+ return n+Math.max(f.cast!==undefined?Math.max(0,P.leads-f.cast):0,f.speaker?P.speaker:0)}
+const fresh=()=>({v:3,rev:0,phase:'setup',teams:['Team 1','Team 2'],rounds:[{cat:'music',count:5,level:'',deck:'',mult:1},{cat:'movie',count:5,level:'',deck:'',mult:1},{cat:'tv',count:5,level:'',deck:'',mult:2}],pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
+let S=upgrade(read('night:v1')||fresh()),results=read('night:results')||[],plans=read('night:plans')||[],db=null,msg='',timer,busy=false,dirty=false,armed='';
+async function flush(){if(!db||busy)return;busy=true;while(dirty){dirty=false;try{await db.doc('night/current').set({json:JSON.stringify(S)})}catch(e){msg='Could not save to the artifact. Scores are kept in this browser only.';render()}}busy=false}
+function save(){S.rev=Date.now();put('night:v1',S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,400)}
+const act=()=>{save();render()};
+const cardOf=(g,id)=>LIB.everything(g,CATS[g].decks).get(id);
+const got=team=>(S.awards[S.r+'_'+S.c]||{})[team]||{};
+function scores(){const t=S.teams.map((_,i)=>({total:S.adj[i]||0,rounds:S.plan.map(()=>0)}));
+ for(const [key,by] of Object.entries(S.awards)){const r=+key.split('_')[0],rd=S.plan[r];if(!rd)continue;
+  const card=cardOf(rd.cat,rd.ids[+key.split('_')[1]]);
+  for(const [team,f] of Object.entries(by)){if(!t[team])continue;const p=points(rd.cat,f,card,S.pts[rd.cat])*rd.mult;t[team].total+=p;t[team].rounds[r]+=p}}
+ return t}
+const num=n=>Math.round(n*100)/100;
+function board(rounds){const sc=scores(),order=S.teams.map((n,i)=>({n,i,...sc[i]})).sort((a,b)=>b.total-a.total);
+ return '<div class="scroll"><table><thead><tr><th>Rank</th><th>Team</th>'+(rounds?S.plan.map((_,r)=>'<th>R'+(r+1)+'</th>').join(''):'')+'<th>Total</th></tr></thead><tbody>'+order.map(t=>'<tr><td>'+(1+order.filter(o=>o.total>t.total).length)+'</td><td>'+esc(t.n)+'</td>'+(rounds?t.rounds.map(v=>'<td>'+num(v)+'</td>').join(''):'')+'<td><b>'+num(t.total)+'</b></td></tr>').join('')+'</tbody></table></div>'}
+function allTime(){const m=new Map();results.forEach(g=>{const best=Math.max(...g.teams.map(t=>t.score));g.teams.forEach(t=>{const k=t.name.trim().toLowerCase(),e=m.get(k)||{name:t.name,games:0,wins:0,pts:0};e.games++;e.pts+=t.score;if(t.score===best)e.wins++;m.set(k,e)})});
+ if(!m.size)return '<p class="mute">Finished game nights will appear here.</p>';
+ return '<div class="scroll"><table><thead><tr><th>Team</th><th>Wins</th><th>Games</th><th>Points</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>b.wins-a.wins||b.pts-a.pts).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+e.wins+'</td><td>'+e.games+'</td><td>'+num(e.pts)+'</td></tr>').join('')+'</tbody></table></div>'
+ +'<details><summary>Past nights</summary>'+results.map(g=>'<p>'+new Date(g.made).toLocaleDateString()+': '+g.teams.map(t=>esc(t.name)+' '+num(t.score)).join(', ')+' <button class="btn" data-a="delResult" data-id="'+esc(g.id)+'">'+(armed===g.id?'Tap again to delete':'Delete')+'</button></p>').join('')+'</details>'}
+function setup(){
+ const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>';
+ return '<h2>Set up game night</h2><label>Teams, one per line<textarea id="teams" data-k="teams">'+esc(S.teams.join('\n'))+'</textarea></label>'
+ +'<h3>Rounds</h3>'+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b><label>Category<select data-r="'+i+'" data-k="cat">'+Object.entries(NAMES).map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>'
+  +'<label>Cards<input type="number" min="1" max="50" value="'+r.count+'" data-r="'+i+'" data-k="count"></label><label>Level<select data-r="'+i+'" data-k="level">'+[['','Any'],['Easy','Easy'],['Medium','Medium'],['Hard','Hard']].map(o=>opt(o[0],o[1],r.level)).join('')+'</select></label>'
+  +'<label>Cards from<select data-r="'+i+'" data-k="deck">'+opt('','Whole library',r.deck)+CATS[r.cat].all().map(d=>opt(d.id,d.name,r.deck)).join('')+'</select></label>'
+  +'<label>Points multiplier<input type="number" min="1" max="10" value="'+r.mult+'" data-r="'+i+'" data-k="mult"></label><button class="btn" data-a="delRound" data-i="'+i+'">Remove</button></div>').join('')
+ +'<div class="row"><button class="btn" data-a="addRound">Add round</button></div>'
+ +'<details><summary>Scoring</summary><p class="mute">A year loses 1 point for each year off and scores 0 at 5 or more. Cast loses 1 point for each name missed.</p>'+Object.entries(S.pts).map(([g,p])=>'<h3>'+NAMES[g]+'</h3><div class="grid">'+Object.keys(p).map(k=>'<label>'+(PTS_LABELS[k]||(k==='title'?(g==='tv'?'Show':g==='movie'?'Movie':'Title'):k[0].toUpperCase()+k.slice(1)))+'<input type="number" min="0" step="1" value="'+p[k]+'" data-pts="'+g+'.'+k+'"></label>').join('')+'</div>').join('')+'</details>'
+ +'<div class="row"><button class="btn gold" data-a="start">Start game night</button><label>Plan name<input id="planName" value="Friday night"></label><button class="btn" data-a="savePlan">Save plan</button></div>'
+ +(plans.length?'<h3>Saved plans</h3>'+plans.map(p=>'<div class="row"><span>'+esc(p.name)+' ('+p.rounds.length+' rounds)</span><button class="btn" data-a="loadPlan" data-id="'+esc(p.id)+'">Use</button><button class="btn" data-a="delPlan" data-id="'+esc(p.id)+'">'+(armed===p.id?'Tap again to delete':'Delete')+'</button></div>').join(''):'')
+ +'<h2>Leaderboard</h2>'+allTime()}
+function teamRow(g,card,n,t,shown){const f=got(t),off=shown?'':' disabled';
+ const tog=(k,l)=>'<button class="btn'+(f[k]?' on':'')+'" aria-pressed="'+!!f[k]+'" data-a="award" data-t="'+t+'" data-f="'+k+'"'+off+'>'+l+'</button>';
+ const sel=(k,l,opts)=>'<label>'+l+'<select data-t="'+t+'" data-s="'+k+'"'+off+'>'+opts.map(o=>'<option value="'+o[0]+'"'+(String((k==='year'&&f[k]>5?5:f[k])??'')===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
+ const year=sel('year',g==='tv'?'Start year':'Year',[['','No answer'],[0,'Exact'],[1,'1 year off'],[2,'2 years off'],[3,'3 years off'],[4,'4 years off'],[5,'5 or more years off']]);
+ const cast=(l,col)=>{const c=names(card[CATS[g].cols[col]]).length;return sel('cast',l,[['','None named'],[0,'Named all'],...Array.from({length:Math.max(0,c-1)},(_,i)=>[i+1,'Missed '+(i+1)])])};
+ let h=tog('title',g==='music'?'Title':g==='movie'?'Movie':'Show');
+ if(g==='music')h+=tog('artist','Artist')+year;
+ else if(g==='movie')h+=year+tog('speaker','Speaker')+cast('Lead actors','cast');
+ else h+=year+tog('seasons','Seasons')+cast('Main cast','cast');
+ return '<div class="row team"><b>'+esc(n)+' <small>'+num(points(g,f,card,S.pts[g])*S.plan[S.r].mult)+' on this card</small></b>'+h+'<span class="adj"><button class="btn" data-a="adj" data-t="'+t+'" data-d="-1" aria-label="Take a point from '+esc(n)+'">−1</button><button class="btn" data-a="adj" data-t="'+t+'" data-d="1" aria-label="Give '+esc(n)+' a point">+1</button></span></div>'}
+function play(){
+ const rd=S.plan[S.r],g=rd.cat,id=rd.ids[S.c],card=cardOf(g,id),key=S.r+'_'+S.c,shown=!!S.shown[key],last=S.c===rd.ids.length-1;
+ let h='<p class="mute">Round '+(S.r+1)+' of '+S.plan.length+' · '+NAMES[g]+' · card '+(S.c+1)+' of '+rd.ids.length+(rd.mult>1?' · points ×'+rd.mult:'')+'</p>';
+ if(!card)h+='<p>This card is no longer in the library.</p>';
+ else h+='<div class="two"><div class="ticket"><div id="qr" role="img" aria-label="QR code for this clip"></div><a href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Or play it on this device</a><p>One person scans, taps play and hides the screen.</p></div>'
+  +'<div class="ans">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
+  +'<h3>Who got it?</h3>'+(shown?'':'<p class="mute">Reveal the answer to score.</p>')+S.teams.map((n,t)=>teamRow(g,card,n,t,shown)).join('');
+ h+='<div class="row"><button class="btn" data-a="back"'+(S.c?'':' disabled')+'>Previous card</button><button class="btn gold" data-a="fwd">'+(last?'Finish round':'Next card')+'</button><button class="btn" data-a="swap">Dud: swap this card</button></div><h3>Standings</h3>'+board(false)
+  +'<div class="row"><button class="btn" data-a="quit">'+(armed==='quit'?'Tap again to end without saving':'End game night')+'</button></div>';
+ return h}
+function render(){
+ if(root.host.hidden)return;
+ let h;
+ if(S.phase==='play')h=play();
+ else if(S.phase==='break')h='<h2>Round '+(S.r+1)+' complete</h2>'+board(true)+'<div class="row"><button class="btn" data-a="reopen">Back to the last card</button><button class="btn gold" data-a="nextRound">'+(S.r===S.plan.length-1?'See final results':'Start round '+(S.r+2))+'</button></div>';
+ else if(S.phase==='final'){const sc=scores(),top=Math.max(...sc.map(s=>s.total));h='<h2>'+esc(S.teams.filter((_,i)=>sc[i].total===top).join(' and '))+(sc.filter(s=>s.total===top).length>1?' tie!':' wins!')+'</h2>'+board(true)+'<div class="row"><button class="btn gold" data-a="again">New game night</button></div><h2>Leaderboard</h2>'+allTime()}
+ else h=setup();
+ app.innerHTML='<p role="status">'+esc(msg)+'</p>'+h;
+ const q=$('qr');if(q){const rd=S.plan[S.r];drawQr(q,clipUrl(rd.cat,cardOf(rd.cat,rd.ids[S.c])))}}
+function drawQr(el,text){if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+ const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
+ el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
+const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat+':'+id)));
+function draw(rd,n,used){const C=CATS[rd.cat];let pool;
+ if(rd.deck){const d=C.all().find(x=>x.id===rd.deck);pool=d?d.songs.filter(x=>!LIB.isDud(rd.cat,x[C.i])):[]}else pool=LIB.pool(rd.cat,C.decks,C.i);
+ pool=pool.filter(x=>(!rd.level||x[C.lv]===rd.level)&&!used.has(rd.cat+':'+x[C.i]));
+ return shuffle(pool.filter(x=>!LIB.wasSeen(rd.cat,x[C.i]))).concat(shuffle(pool.filter(x=>LIB.wasSeen(rd.cat,x[C.i])))).slice(0,n).map(x=>x[C.i])}
+function start(){
+ const teams=$('teams').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
+ if(!teams.length){msg='Add at least one team.';return render()}
+ if(!S.rounds.length){msg='Add at least one round.';return render()}
+ S.teams=teams;S.plan=[];const used=new Set(),short=[];
+ for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or source.';return render()}
+  ids.forEach(x=>used.add(r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
+ msg=short.length?'Not enough cards for the full count: '+short.join(', ')+'.':'';
+ Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},adj:teams.map(()=>0),night:Date.now()});act()}
+function finish(){S.phase='final';const sc=scores(),res={made:S.night,teams:S.teams.map((n,i)=>({name:n,score:sc[i].total}))},id='n'+S.night;
+ results=[{...res,id},...results.filter(x=>x.id!==id)];put('night:results',results);if(db)db.doc('results/'+id).set(res).catch(()=>{msg='Could not save the result to the leaderboard.';render()});act()}
+function confirmTap(k){if(armed===k){armed='';return true}armed=k;render();return false}
+const A={
+ addRound(){S.rounds.push({cat:'music',count:5,level:'',deck:'',mult:1});act()},
+ delRound(d){S.rounds.splice(+d.i,1);act()},start,
+ savePlan(){const id='p'+Date.now(),p={v:3,name:$('planName').value.trim()||'My plan',rounds:S.rounds,pts:S.pts,teams:S.teams};plans=[...plans,{...p,id}];put('night:plans',plans);if(db)db.doc('plans/'+id).set({json:JSON.stringify(p)}).catch(()=>{});msg='Plan saved.';render()},
+ loadPlan(d){const p=plans.find(x=>x.id===d.id);if(!p)return;Object.assign(S,JSON.parse(JSON.stringify({rounds:p.rounds,pts:p.v===3?p.pts:p.v===2?{...p.pts,tv:{...p.pts.tv,seasons:3}}:defPts(),teams:p.teams})));msg='Plan loaded.';act()},
+ delPlan(d){if(!confirmTap(d.id))return;plans=plans.filter(x=>x.id!==d.id);put('night:plans',plans);if(db)db.doc('plans/'+d.id).delete().catch(()=>{});render()},
+ delResult(d){if(!confirmTap(d.id))return;results=results.filter(x=>x.id!==d.id);put('night:results',results);if(db)db.doc('results/'+d.id).delete().catch(()=>{});render()},
+ reveal(){const k=S.r+'_'+S.c,rd=S.plan[S.r];if(S.shown[k])delete S.shown[k];else{S.shown[k]=1;LIB.see(rd.cat,rd.ids[S.c])}act()},
+ award(d){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(f[d.f])delete f[d.f];else f[d.f]=1;act()},
+ adj(d){S.adj[d.t]=(S.adj[d.t]||0)+ +d.d;act()},
+ back(){if(S.c){S.c--;act()}},
+ fwd(){if(S.c<S.plan[S.r].ids.length-1)S.c++;else S.phase='break';act()},
+ swap(){const rd=S.plan[S.r],old=rd.ids[S.c],src=S.rounds[S.r]||{};if(!LIB.isDud(rd.cat,old))LIB.toggle(rd.cat,old);
+  const n=draw({cat:rd.cat,level:src.level,deck:src.deck},1,usedIds())[0]||draw({cat:rd.cat},1,usedIds())[0];
+  delete S.awards[S.r+'_'+S.c];delete S.shown[S.r+'_'+S.c];
+  if(n){rd.ids[S.c]=n;msg='Card swapped. The dud is out of the library.'}else msg='No spare cards to swap in. The dud is out of the library.';act()},
+ reopen(){S.phase='play';act()},
+ nextRound(){if(S.r===S.plan.length-1)return finish();S.r++;S.c=0;S.phase='play';msg='';act()},
+ quit(){if(!confirmTap('quit'))return;S.phase='setup';msg='';act()},
+ again(){S.phase='setup';msg='';act()}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!['delPlan','delResult','quit'].includes(b.dataset.a))armed='';A[b.dataset.a](b.dataset)});
+app.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
+ if(d.s){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(v==='')delete f[d.s];else f[d.s]=+v;act()}
+ else if(d.pts){const [g,k]=d.pts.split('.');S.pts[g][k]=Math.max(0,+v||0);save()}
+ else if(d.r!==undefined){const r=S.rounds[d.r];r[d.k]=d.k==='count'?Math.min(50,Math.max(1,Math.round(+v)||1)):d.k==='mult'?Math.min(10,Math.max(1,+v||1)):v;if(d.k==='cat'){r.deck='';act()}else save()}
+ else if(d.k==='teams'){S.teams=v.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);save()}});
+(async()=>{try{db=await window.claude?.use('db');if(!db)return;
+ db.doc('night/current').onSnapshot(s=>{if(!s.exists)return;try{const v=JSON.parse(s.data().json);if(v.rev>S.rev){S=upgrade(v);put('night:v1',S);render()}}catch(e){}},()=>{});
+ db.collection('results').onSnapshot(q=>{results=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.made-a.made);put('night:results',results);render()},()=>{});
+ db.collection('plans').onSnapshot(q=>{plans=q.docs.map(d=>{try{return {...JSON.parse(d.data().json),id:d.id}}catch(e){return null}}).filter(Boolean);put('night:plans',plans);render()},()=>{});
+}catch(e){}})();
+// don't redraw the setup form under someone who is typing in it
+LIB.on(()=>{if(!(S.phase==='setup'&&root.activeElement?.matches('input,textarea,select')))render()});
+return render})();
+
+/* ---------- AI deck creation and saved decks ---------- */
+const create=(()=>{
+const root=rootOf('hostCreate','tCreate'),$=id=>root.getElementById(id);
+let armed='';
+function saved(){if(root.activeElement?.matches('#saved input'))return;
+ const list=LIB.list();$('saved').innerHTML=list.length?list.map(d=>'<div class="row"><span>'+NAMES[d.game]+' · '+d.ids.length+' cards</span><input aria-label="Deck name" value="'+esc(d.name)+'" data-id="'+esc(d.id)+'"><button class="btn" data-id="'+esc(d.id)+'">'+(armed===d.id?'Tap again to delete':'Delete deck')+'</button></div>').join(''):'<p class="mute">Decks you build or generate appear here. Deleting a deck keeps its cards in the library.</p>'}
+$('saved').addEventListener('change',e=>{if(e.target.dataset.id)LIB.rename(e.target.dataset.id,e.target.value.trim()||'My deck')});
+$('saved').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(armed===b.dataset.id){armed='';LIB.remove(b.dataset.id)}else{armed=b.dataset.id;saved()}});
+LIB.on(saved);saved();
+return saved})();
+Object.assign(games,{night:['hostNight','gNight',night],create:['hostCreate','gCreate',create]});
+route();
 }
+})();
 </script>
 </html>
