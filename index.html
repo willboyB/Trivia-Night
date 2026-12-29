@@ -812,6 +812,24 @@ function drawQr(el,text){if(!window.qrcode){el.textContent='QR code could not lo
  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
  el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 /* ---------- game night ---------- */
+// a card or deck from any category is written as category:id
+const splitKey=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+const deckKeys=()=>Object.keys(NAMES).flatMap(g=>CATS[g].all().filter(d=>d.id!=='all').map(d=>g+':'+d.id));
+const deckName=k=>{const [g,id]=splitKey(k);return CATS[g].all().find(d=>d.id===id).name};
+// every playable card in the chosen decks (none chosen means all of them), by category
+function poolMix(decks,level){const out={};
+ for(const g of Object.keys(NAMES)){const {i,lv}=CATS[g],m=new Map();
+  if(!decks.length)LIB.pool(g,CATS[g].decks,i).forEach(x=>m.set(x[i],x));
+  else for(const d of CATS[g].all())if(decks.includes(g+':'+d.id))d.songs.forEach(x=>{if(!LIB.isDud(g,x[i]))m.set(x[i],x)});
+  out[g]=[...m.values()].filter(x=>!level||x[lv]===level).map(x=>g+':'+x[i])}
+ return out}
+// n cards spread evenly over the categories, ones not seen yet first
+function drawMix(decks,level,n,used){const p=poolMix(decks,level),out=[];
+ for(const g in p){const a=shuffle(p[g].filter(k=>!used.has(k))),seen=k=>LIB.wasSeen(...splitKey(k));p[g]=a.filter(k=>!seen(k)).concat(a.filter(seen))}
+ while(out.length<n){const turn=shuffle(Object.keys(p).filter(g=>p[g].length));if(!turn.length)break;for(const g of turn)if(out.length<n)out.push(p[g].shift())}
+ return shuffle(out)}
+const optList=(vals,cur,f=v=>v)=>[...new Set([...vals,cur])].sort((a,b)=>a-b).map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+f(v)+'</option>').join('');
+const ROUNDS=[1,2,3,4,5,6,7,8,9,10],COUNTS=[5,10,15,20,25,30,40,50];
 // only: null for All Trivia, or the one category this copy scores
 let results=read('night:results')||[],plans=read('night:plans')||[];
 const makeNight=(host,only)=>{
@@ -832,17 +850,18 @@ function points(g,f,card,P){let n=(f.title?P.title:0)+(f.year!==undefined&&f.yea
  const speaker=card[CATS.movie.cols.speaker],leadSpeaks=names(card[CATS.movie.cols.cast]).includes(speaker),all=f.cast===0;
  if(all&&(f.speaker||leadSpeaks))return n+P.both;
  return n+Math.max(f.cast!==undefined?Math.max(0,P.leads-f.cast):0,f.speaker?P.speaker:0)}
-const fresh=()=>({v:3,rev:0,phase:'setup',teams:read('night:teams')||['Team 1','Team 2'],rounds:only?[{cat:only,count:10,level:'',deck:'',mult:1}]:[{cat:'music',count:5,level:'',deck:'',mult:1},{cat:'movie',count:5,level:'',deck:'',mult:1},{cat:'tv',count:5,level:'',deck:'',mult:2}],pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
+const fresh=()=>({v:3,rev:0,phase:'setup',teams:read('night:teams')||['Team 1','Team 2'],rounds:only?[{cat:only,count:10,level:'',deck:'',mult:1}]:[1,1,2].map(mult=>({cat:'mix',count:10,level:'',deck:'',mult})),pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
 let S=upgrade(read('night:v1'+sfx)||fresh()),db=null,msg='',timer,busy=false,dirty=false,armed='';
 async function flush(){if(!db||busy)return;busy=true;while(dirty){dirty=false;try{await db.doc('night/current'+(only||'')).set({json:JSON.stringify(S)})}catch(e){msg='Could not save to the artifact. Scores are kept in this browser only.';render()}}busy=false}
 function save(){S.rev=Date.now();put('night:v1'+sfx,S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,400)}
 const act=()=>{save();render()};
 const cardOf=(g,id)=>LIB.everything(g,CATS[g].decks).get(id);
+const at=(r,c)=>{const rd=S.plan[r],x=rd.ids[c];return rd.cat==='mix'?splitKey(x):[rd.cat,x]};
 const got=team=>(S.awards[S.r+'_'+S.c]||{})[team]||{};
 function scores(){const t=S.teams.map((_,i)=>({total:S.adj[i]||0,rounds:S.plan.map(()=>0)}));
  for(const [key,by] of Object.entries(S.awards)){const r=+key.split('_')[0],rd=S.plan[r];if(!rd)continue;
-  const card=cardOf(rd.cat,rd.ids[+key.split('_')[1]]);
-  for(const [team,f] of Object.entries(by)){if(!t[team])continue;const p=points(rd.cat,f,card,S.pts[rd.cat])*rd.mult;t[team].total+=p;t[team].rounds[r]+=p}}
+  const [g,id]=at(r,+key.split('_')[1]),card=cardOf(g,id);
+  for(const [team,f] of Object.entries(by)){if(!t[team])continue;const p=points(g,f,card,S.pts[g])*rd.mult;t[team].total+=p;t[team].rounds[r]+=p}}
  return t}
 const num=n=>Math.round(n*100)/100;
 function board(rounds){const sc=scores(),order=S.teams.map((n,i)=>({n,i,...sc[i]})).sort((a,b)=>b.total-a.total);
@@ -852,14 +871,15 @@ function allTime(){const m=new Map(),shown=only?results.filter(mine):results;sho
  return '<div class="scroll"><table><thead><tr><th>Team</th><th>Wins</th><th>Games</th><th>Points</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>b.wins-a.wins||b.pts-a.pts).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+e.wins+'</td><td>'+e.games+'</td><td>'+num(e.pts)+'</td></tr>').join('')+'</tbody></table></div>'
  +'<details><summary>Past games</summary>'+shown.map(g=>'<p>'+new Date(g.made).toLocaleDateString()+': '+g.teams.map(t=>esc(t.name)+' '+num(t.score)).join(', ')+' <button class="btn" data-a="delResult" data-id="'+esc(g.id)+'">'+(armed===g.id?'Tap again to delete':'Delete')+'</button></p>').join('')+'</details>'}
 // the decks ticked for a round; an empty list means Select all
-const roundDecks=r=>{const have=new Set(CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>d.id));return (r.decks||(r.deck?[r.deck]:[])).filter(id=>have.has(id))};
-const deckLabel=(r,sel)=>!sel.length?'Select all':sel.length===1?CATS[r.cat].all().find(d=>d.id===sel[0]).name:sel.length+' decks selected';
+const roundDecks=r=>{const have=new Set(r.cat==='mix'?deckKeys():CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>d.id));return (r.decks||(r.deck?[r.deck]:[])).filter(id=>have.has(id))};
+const deckLabel=(r,sel)=>!sel.length?'Select all':sel.length===1?deckName(r.cat==='mix'?sel[0]:r.cat+':'+sel[0]):sel.length+' decks selected';
 function deckToggles(r,i){const sel=roundDecks(r),box=(id,l,on)=>'<label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none;margin:0" data-dk="'+i+'" data-id="'+esc(id)+'"'+(on?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(l)+'</span></label>';
- return '<div style="flex-basis:100%;width:100%;grid-column:1/-1"><div>Cards from</div><details data-decks="'+i+'"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px" aria-label="Decks for round '+(i+1)+'"><span data-label>'+esc(deckLabel(r,sel))+'</span><span aria-hidden="true">▾</span></summary><div style="max-height:264px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all',!sel.length)+CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>box(d.id,d.name,sel.includes(d.id))).join('')+'</div></details></div>'}
+ return '<div style="flex-basis:100%;width:100%;grid-column:1/-1"><div>Cards from</div><details data-decks="'+i+'"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px" aria-label="Decks for round '+(i+1)+'"><span data-label>'+esc(deckLabel(r,sel))+'</span><span aria-hidden="true">▾</span></summary><div style="max-height:264px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all',!sel.length)+(r.cat==='mix'?Object.keys(NAMES):[r.cat]).map(g=>(r.cat==='mix'?'<h3 style="padding:10px 12px 0">'+NAMES[g]+'</h3>':'')+CATS[g].all().filter(d=>d.id!=='all').map(d=>{const v=r.cat==='mix'?g+':'+d.id:d.id;return box(v,d.name,sel.includes(v))}).join('')).join('')+'</div></details></div>'}
+const same=()=>S.rounds.every(r=>r.count===S.rounds[0].count)?S.rounds[0].count:0;
 function setup(){
  const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>';
  return '<h2>'+(only?'Keep score: '+NAMES[only]:'Set up game night')+'</h2><label>Teams, one per line<textarea id="teams" data-k="teams">'+esc(S.teams.join('\n'))+'</textarea></label>'
- +'<h3>Rounds</h3>'+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b>'+(only?'':'<label>Category<select data-r="'+i+'" data-k="cat">'+Object.entries(NAMES).map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>')
+ +'<h3>Rounds</h3>'+(only||!S.rounds.length?'':'<div class="grid"><label>Number of rounds<select data-q="rounds">'+optList(ROUNDS,S.rounds.length)+'</select></label><label>Cards in every round<select data-q="count">'+(same()?'':'<option value="" selected>Different amounts</option>')+optList(COUNTS,same()||10).replace(same()?/$^/:' selected','')+'</select></label></div>')+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b>'+(only?'':'<label>Category<select data-r="'+i+'" data-k="cat">'+[['mix','Mixed'],...Object.entries(NAMES)].map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>')
   +'<label>Cards<input type="number" min="1" max="50" value="'+r.count+'" data-r="'+i+'" data-k="count"></label><label>Level<select data-r="'+i+'" data-k="level">'+[['','Any'],['Easy','Easy'],['Medium','Medium'],['Hard','Hard']].map(o=>opt(o[0],o[1],r.level)).join('')+'</select></label>'
   +deckToggles(r,i)
   +'<label>Points multiplier<input type="number" min="1" max="10" value="'+r.mult+'" data-r="'+i+'" data-k="mult"></label><button class="btn" data-a="delRound" data-i="'+i+'">Remove</button></div>').join('')
@@ -879,7 +899,7 @@ function teamRow(g,card,n,t,shown){const f=got(t),off=shown?'':' disabled';
  else h+=year+tog('seasons','Seasons')+cast('Main cast','cast');
  return '<div class="row team"><b>'+esc(n)+' <small>'+num(points(g,f,card,S.pts[g])*S.plan[S.r].mult)+' on this card</small></b>'+h+'<span class="adj"><button class="btn" data-a="adj" data-t="'+t+'" data-d="-1" aria-label="Take a point from '+esc(n)+'">−1</button><button class="btn" data-a="adj" data-t="'+t+'" data-d="1" aria-label="Give '+esc(n)+' a point">+1</button></span></div>'}
 function play(){
- const rd=S.plan[S.r],g=rd.cat,id=rd.ids[S.c],card=cardOf(g,id),key=S.r+'_'+S.c,shown=!!S.shown[key],last=S.c===rd.ids.length-1;
+ const rd=S.plan[S.r],[g,id]=at(S.r,S.c),card=cardOf(g,id),key=S.r+'_'+S.c,shown=!!S.shown[key],last=S.c===rd.ids.length-1;
  let h='<p class="mute">Round '+(S.r+1)+' of '+S.plan.length+' · '+NAMES[g]+' · card '+(S.c+1)+' of '+rd.ids.length+(rd.mult>1?' · points ×'+rd.mult:'')+'</p>';
  if(!card)h+='<p>This card is no longer in the library.</p>';
  else h+='<div class="two"><div>'+qrFrame(g)+''
@@ -897,9 +917,9 @@ function render(){
  else if(S.phase==='final'){const sc=scores(),top=Math.max(...sc.map(s=>s.total));h='<h2>'+esc(S.teams.filter((_,i)=>sc[i].total===top).join(' and '))+(sc.filter(s=>s.total===top).length>1?' tie!':' wins!')+'</h2>'+board(true)+'<div class="row"><button class="btn gold" data-a="again">New '+GAME+'</button></div><h2>Leaderboard</h2>'+allTime()}
  else h=setup();
  app.innerHTML='<p role="status">'+esc(msg)+'</p>'+h;
- const q=$('qr');if(q){const rd=S.plan[S.r];const id=rd.ids[S.c];if(!VIEW.paint(root,rd.cat,id))drawQr(q,clipUrl(rd.cat,cardOf(rd.cat,id)))}else VIEW.leave(root)}
-const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat+':'+id)));
-function draw(rd,n,used){const C=CATS[rd.cat];let pool;
+ const q=$('qr');if(q){const [g,id]=at(S.r,S.c);if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,cardOf(g,id)))}else VIEW.leave(root)}
+const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat==='mix'?id:r.cat+':'+id)));
+function draw(rd,n,used){if(rd.cat==='mix')return drawMix(roundDecks(rd),rd.level,n,used);const C=CATS[rd.cat];let pool;
  const sel=roundDecks(rd);
  if(sel.length){const m=new Map();for(const d of C.all())if(sel.includes(d.id))for(const x of d.songs)m.set(x[C.i],x);pool=[...m.values()].filter(x=>!LIB.isDud(rd.cat,x[C.i]))}else pool=LIB.pool(rd.cat,C.decks,C.i);
  pool=pool.filter(x=>(!rd.level||x[C.lv]===rd.level)&&!used.has(rd.cat+':'+x[C.i]));
@@ -910,20 +930,20 @@ function start(){
  if(!S.rounds.length){msg='Add at least one round.';return render()}
  S.teams=teams;put('night:teams',teams);S.plan=[];const used=new Set(),short=[];
  for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or source.';return render()}
-  ids.forEach(x=>used.add(r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
+  ids.forEach(x=>used.add(r.cat==='mix'?x:r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
  msg=short.length?'Not enough cards for the full count: '+short.join(', ')+'.':'';
  Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},adj:teams.map(()=>0),night:Date.now()});act()}
 function finish(){S.phase='final';const sc=scores(),res={made:S.night,only,teams:S.teams.map((n,i)=>({name:n,score:sc[i].total}))},id='n'+S.night;
  results=[{...res,id},...results.filter(x=>x.id!==id)];put('night:results',results);if(db)db.doc('results/'+id).set(res).catch(()=>{msg='Could not save the result to the leaderboard.';render()});act()}
 function confirmTap(k){if(armed===k){armed='';return true}armed=k;render();return false}
 const A={
- addRound(){S.rounds.push({cat:only||'music',count:5,level:'',deck:'',mult:1});act()},
+ addRound(){S.rounds.push({cat:only||'mix',count:S.rounds.at(-1)?.count||10,level:'',deck:'',mult:1});act()},
  delRound(d){S.rounds.splice(+d.i,1);act()},start,
  savePlan(){const id='p'+Date.now(),p={v:3,only,name:$('planName').value.trim()||'My plan',rounds:S.rounds,pts:S.pts,teams:S.teams};plans=[...plans,{...p,id}];put('night:plans',plans);if(db)db.doc('plans/'+id).set({json:JSON.stringify(p)}).catch(()=>{});msg='Plan saved.';render()},
  loadPlan(d){const p=plans.find(x=>x.id===d.id);if(!p)return;Object.assign(S,JSON.parse(JSON.stringify({rounds:p.rounds,pts:p.v===3?p.pts:p.v===2?{...p.pts,tv:{...p.pts.tv,seasons:3}}:defPts(),teams:p.teams})));msg='Plan loaded.';act()},
  delPlan(d){if(!confirmTap(d.id))return;plans=plans.filter(x=>x.id!==d.id);put('night:plans',plans);if(db)db.doc('plans/'+d.id).delete().catch(()=>{});render()},
  delResult(d){if(!confirmTap(d.id))return;results=results.filter(x=>x.id!==d.id);put('night:results',results);if(db)db.doc('results/'+d.id).delete().catch(()=>{});render()},
- reveal(){const k=S.r+'_'+S.c,rd=S.plan[S.r];if(S.shown[k])delete S.shown[k];else{S.shown[k]=1;LIB.see(rd.cat,rd.ids[S.c])}act()},
+ reveal(){const k=S.r+'_'+S.c;if(S.shown[k])delete S.shown[k];else{S.shown[k]=1;LIB.see(...at(S.r,S.c))}act()},
  award(d){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(f[d.f])delete f[d.f];else f[d.f]=1;act()},
  adj(d){S.adj[d.t]=(S.adj[d.t]||0)+ +d.d;act()},
  back(){if(S.c){S.c--;act()}},
@@ -933,7 +953,7 @@ const A={
   if(open.length>1){const now=rd.ids[S.c],ids=shuffle(open.map(k=>rd.ids[k]));if(ids[0]===now)ids.push(ids.shift());open.forEach((k,n)=>rd.ids[k]=ids[n]);msg='Shuffled the cards left in this round.'}
   else if(open[0]===S.c){const src=S.rounds[S.r]||{},n=draw({cat:rd.cat,level:src.level,deck:src.deck,decks:src.decks},1,usedIds())[0];if(n){rd.ids[S.c]=n;msg='Drew a different card.'}else msg='No other cards to draw.'}
   else msg='This card is already revealed. Go to the next one.';act()},
- swap(){const rd=S.plan[S.r],old=rd.ids[S.c],src=S.rounds[S.r]||{};if(!LIB.isDud(rd.cat,old))LIB.toggle(rd.cat,old);
+ swap(){const rd=S.plan[S.r],src=S.rounds[S.r]||{};if(!LIB.isDud(...at(S.r,S.c)))LIB.toggle(...at(S.r,S.c));
   const n=draw({cat:rd.cat,level:src.level,deck:src.deck,decks:src.decks},1,usedIds())[0]||draw({cat:rd.cat},1,usedIds())[0];
   delete S.awards[S.r+'_'+S.c];delete S.shown[S.r+'_'+S.c];
   if(n){rd.ids[S.c]=n;msg='Card swapped. The dud is out of the library.'}else msg='No spare cards to swap in. The dud is out of the library.';act()},
@@ -948,6 +968,8 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
 app.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
  if(d.dk!==undefined){const r=S.rounds[d.dk],was=roundDecks(r),sel=!d.id?[]:e.target.checked?[...was,d.id]:was.filter(x=>x!==d.id);r.decks=sel;delete r.deck;
   const box=e.target.closest('details');box.querySelectorAll('input').forEach(c=>c.checked=c.dataset.id?sel.includes(c.dataset.id):!sel.length);box.querySelector('[data-label]').textContent=deckLabel(r,sel);save()}
+ else if(d.q==='rounds'){while(S.rounds.length>+v)S.rounds.pop();while(S.rounds.length<+v)S.rounds.push({...JSON.parse(JSON.stringify(S.rounds.at(-1))),mult:1});act()}
+ else if(d.q==='count'){if(v)S.rounds.forEach(r=>r.count=+v);act()}
  else if(d.s){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(v==='')delete f[d.s];else f[d.s]=+v;act()}
  else if(d.pts){const [g,k]=d.pts.split('.');S.pts[g][k]=Math.max(0,+v||0);save()}
  else if(d.r!==undefined){const r=S.rounds[d.r];r[d.k]=d.k==='count'?Math.min(50,Math.max(1,Math.round(+v)||1)):d.k==='mult'?Math.min(10,Math.max(1,+v||1)):v;if(d.k==='cat'){r.decks=[];delete r.deck;act()}else save()}
@@ -959,51 +981,61 @@ app.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
 }catch(e){}})();
 // don't redraw the setup form under someone who is typing in it
 LIB.on(()=>{if(!(S.phase==='setup'&&root.activeElement?.matches('input,textarea,select')))render()});
-VIEW.wire(root,()=>{const rd=S.plan[S.r];return [rd.cat,rd.ids[S.c]]},()=>render());
+VIEW.wire(root,()=>at(S.r,S.c),()=>render());
 return {render,busy:()=>S.phase!=='setup'}};
 const nights={all:makeNight('hostNight',null),music:makeNight('hostScoreMusic','music'),movie:makeNight('hostScoreMovie','movie'),tv:makeNight('hostScoreTv','tv')};
 
-/* ---------- All Trivia, just playing: every category in one shuffled stack ---------- */
+/* ---------- All Trivia, just playing: choose decks, rounds and cards, then play mixed rounds ---------- */
 const mix=(()=>{
-const root=rootOf('hostMix','tNight'),app=root.getElementById('app');app.innerHTML='<div id="pk"></div><div id="body"></div>';
-const $=id=>root.getElementById(id),cats=Object.keys(NAMES);
-let M=Object.assign({decks:[],order:[],pos:0,rev:{}},read('mix:v1'));
-const save=()=>put('mix:v1',M),list=g=>CATS[g].all().filter(d=>d.id!=='all'),split=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
-const picked=()=>M.decks.filter(k=>{const [g,id]=split(k);return CATS[g]&&list(g).some(d=>d.id===id)});
-function wanted(){const sel=new Set(picked()),out=new Set();
- for(const g of cats){const i=CATS[g].i;if(!sel.size)LIB.pool(g,CATS[g].decks,i).forEach(x=>out.add(g+':'+x[i]));
-  else for(const d of list(g))if(sel.has(g+':'+d.id))d.songs.forEach(x=>{if(!LIB.isDud(g,x[i]))out.add(g+':'+x[i])})}
- return out}
-function rebuild(){M.order=shuffle([...wanted()]);M.rev={};M.pos=0;save()}
-// keep the saved order, but follow changes to the library
-function sync(){const w=wanted(),cur=M.order[M.pos],keep=M.order.filter(k=>w.has(k)||k===cur&&CATS[split(k)[0]]&&LIB.everything(split(k)[0],CATS[split(k)[0]].decks).has(split(k)[1])),had=new Set(keep);
- M.order=keep.concat(shuffle([...w].filter(k=>!had.has(k))));M.pos=Math.max(0,M.order.indexOf(cur))}
-function picker(){const sel=picked(),box=(k,l)=>'<label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none;margin:0" data-k="'+esc(k)+'"'+((k?sel.includes(k):!sel.length)?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(l)+'</span></label>';
- $('pk').innerHTML='<details class="pick"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px"><span id="pkl"></span><span aria-hidden="true">▾</span></summary><div style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all')+cats.map(g=>'<h3 style="padding:10px 12px 0">'+NAMES[g]+'</h3>'+list(g).map(d=>box(g+':'+d.id,d.name)).join('')).join('')+'</div></details>';label()}
-function label(){const p=picked();$('pkl').textContent=!p.length?'Decks: all of them':p.length===1?NAMES[split(p[0])[0]]+': '+list(split(p[0])[0]).find(d=>d.id===split(p[0])[1]).name:p.length+' decks selected'}
-function render(){if(root.host.hidden)return;if(!M.order.length)rebuild();
- const k=M.order[M.pos];if(!k){$('body').innerHTML='<p>No cards in these decks.</p>';return}
- const [g,id]=split(k),card=LIB.everything(g,CATS[g].decks).get(id);if(!card){sync();if(M.order[M.pos]!==k)render();return}
- const on=!!M.rev[k],dud=LIB.isDud(g,id);
- $('body').innerHTML='<p class="mute" style="margin:8px 0">'+NAMES[g]+' · card '+(M.pos+1)+' of '+M.order.length+' · '+Object.keys(M.rev).length+' revealed</p>'
- +'<div class="two"><div>'+qrFrame(g)+''
- +'<div class="ctl"><button class="btn" data-m="prev" aria-label="Previous card">‹</button><a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a><button class="btn" data-m="next">Next</button><button class="btn" data-m="shuf">Shuffle</button><button class="btn" data-m="dud">'+(dud?'Undo dud':'Mark as dud')+'</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p></div>'
- +'<div class="ans" aria-live="polite">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>'
- +'<div class="row" style="margin-top:14px"><button class="btn" data-m="over">Start over</button></div>';
- if(!VIEW.paint(root,g,id))drawQr($('qr'),clipUrl(g,card));save()}
-const go=d=>{M.pos=(M.pos+d+M.order.length)%M.order.length};
-const DO={prev:()=>go(-1),next:()=>go(1),over:rebuild,
- shuf(){const seen=M.order.filter(k=>M.rev[k]),un=shuffle(M.order.filter(k=>!M.rev[k]));M.order=seen.concat(un);M.pos=un.length?seen.length:0},
- dud(){const [g,id]=split(M.order[M.pos]);LIB.toggle(g,id)},
- rev(){const k=M.order[M.pos];if(M.rev[k])delete M.rev[k];else{M.rev[k]=1;LIB.see(...split(k))}}};
-app.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;DO[b.dataset.m]();render();root.querySelector('[data-m="'+b.dataset.m+'"]')?.focus({preventScroll:true})});
-app.addEventListener('change',e=>{const k=e.target.dataset.k;if(k===undefined)return;const was=picked();M.decks=!k?[]:e.target.checked?[...was,k]:was.filter(x=>x!==k);
- const sel=picked();$('pk').querySelectorAll('input').forEach(c=>c.checked=c.dataset.k?sel.includes(c.dataset.k):!sel.length);label();rebuild();render()});
-root.addEventListener('click',e=>{const d=$('pk').firstChild;if(d?.open&&!d.contains(e.target))d.open=false});
-root.addEventListener('keydown',e=>{const d=$('pk').firstChild;if(e.key==='Escape'&&d?.open){d.open=false;d.querySelector('summary').focus()}});
-LIB.on(()=>{if(!$('pk').firstChild?.open)picker();if(M.order.length)sync();render()});
-VIEW.wire(root,()=>split(M.order[M.pos]),()=>render());
-picker();if(M.order.length)sync();
+const root=rootOf('hostMix','tNight'),app=root.getElementById('app'),$=id=>root.getElementById(id);
+// counts: cards in each round. plan: the cards drawn for each round
+let M=Object.assign({decks:read('mix:v1')?.decks||[],counts:[10,10,10],phase:'setup',plan:[],r:0,c:0,rev:{}},read('mix:v2')),msg='';
+const save=()=>put('mix:v2',M),clamp=v=>Math.min(50,Math.max(1,Math.round(+v)||1));
+const picked=()=>{const have=new Set(deckKeys());return M.decks.filter(k=>have.has(k))},sum=()=>M.counts.reduce((a,b)=>a+b,0),even=()=>M.counts.every(n=>n===M.counts[0]);
+const free=()=>Object.values(poolMix(picked(),'')).reduce((a,b)=>a+b.length,0);
+const label=()=>{const p=picked();return !p.length?'All decks':p.length===1?NAMES[splitKey(p[0])[0]]+': '+deckName(p[0]):p.length+' decks selected'};
+function setup(){const sel=picked(),box=(k,l)=>'<label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none;margin:0" data-k="'+esc(k)+'"'+((k?sel.includes(k):!sel.length)?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(l)+'</span></label>',keys=deckKeys();
+ return '<h2>Set up your game</h2><div><div style="font-weight:600;font-size:14px;margin-bottom:3px">Decks</div><details class="pick"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px"><span id="pkl">'+esc(label())+'</span><span aria-hidden="true">▾</span></summary><div style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all')+Object.keys(NAMES).map(g=>'<h3 style="padding:10px 12px 0">'+NAMES[g]+'</h3>'+keys.filter(k=>splitKey(k)[0]===g).map(k=>box(k,deckName(k))).join('')).join('')+'</div></details></div>'
+ +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Rounds<select id="nR">'+optList(ROUNDS,M.counts.length)+'</select></label><label>Cards per round<select id="nC">'+cardOpts()+'</select></label></div>'
+ +'<details id="eachBox"'+(even()?'':' open')+'><summary>Set each round separately</summary><div class="grid" id="each">'+each()+'</div></details>'
+ +'<p class="mute" id="tot">'+tot()+'</p><div class="row"><button class="btn gold" data-m="start" style="flex:1;min-height:52px">Start</button></div>'}
+const cardOpts=()=>(even()?'':'<option value="" selected>Different</option>')+(even()?optList(COUNTS,M.counts[0]):COUNTS.map(v=>'<option>'+v+'</option>').join(''));
+const each=()=>M.counts.map((n,i)=>'<label>Round '+(i+1)+' cards<input type="number" inputmode="numeric" min="1" max="50" value="'+n+'" data-n="'+i+'"></label>').join('');
+const tot=()=>{const n=free();return sum()+' cards in all. '+(n<sum()?'These decks only have '+n+', so the last rounds will be short.':'Your decks have '+n.toLocaleString()+' to draw from.')};
+function start(){const used=new Set(),plan=[];for(const n of M.counts){const ids=drawMix(picked(),'',n,used);if(!ids.length)break;ids.forEach(k=>used.add(k));plan.push(ids)}
+ if(!plan.length){msg='No cards in these decks.';return}
+ Object.assign(M,{plan,phase:'play',r:0,c:0,rev:{}});msg=''}
+const key=()=>M.plan[M.r]?.[M.c];
+function play(){const ids=M.plan[M.r],k=key(),[g,id]=splitKey(k),card=CATS[g]&&LIB.everything(g,CATS[g].decks).get(id),last=M.c===ids.length-1,on=!!M.rev[k],dud=LIB.isDud(g,id);
+ let h='<p class="mute">Round '+(M.r+1)+' of '+M.plan.length+' · '+NAMES[g]+' · card '+(M.c+1)+' of '+ids.length+'</p>';
+ const ctl='<div class="ctl"><button class="btn" data-m="prev" aria-label="Previous card"'+(M.c?'':' disabled')+'>‹</button>'+(card?'<a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a>':'')+'<button class="btn" data-m="next">'+(last?'Finish':'Next')+'</button><button class="btn" data-m="shuf">Shuffle</button><button class="btn" data-m="dud">'+(dud?'Undo dud':'Mark as dud')+'</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p>';
+ h+=card?'<div class="two"><div>'+qrFrame(g)+ctl+'</div><div class="ans" aria-live="polite">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>':'<p>This card is no longer in the library.</p>'+ctl;
+ return h+'<div class="row"><button class="btn" data-m="setup">Change setup</button></div>'}
+function render(){if(root.host.hidden)return;
+ if(M.phase!=='setup'&&!M.plan[M.r])M.phase='setup';
+ const p=M.phase,more=M.r<M.plan.length-1;
+ app.innerHTML=(msg?'<p role="status">'+esc(msg)+'</p>':'')+(p==='play'?play():p==='setup'?setup()
+  :'<h2>'+(more?'Round '+(M.r+1)+' complete':'That’s the game!')+'</h2><p class="mute">'+(more?'Next up: round '+(M.r+2)+', '+M.plan[M.r+1].length+' cards.':M.plan.length+(M.plan.length>1?' rounds, ':' round, ')+M.plan.reduce((a,b)=>a+b.length,0)+' cards.')+'</p><div class="row"><button class="btn gold" data-m="'+(more?'nextRound':'start')+'">'+(more?'Start round '+(M.r+2):'Play again with new cards')+'</button><button class="btn" data-m="back">Back to the last card</button><button class="btn" data-m="setup">Change setup</button></div>');
+ const q=$('qr');if(q){const [g,id]=splitKey(key());if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,LIB.everything(g,CATS[g].decks).get(id)))}else VIEW.leave(root);save()}
+const DO={start,prev(){if(M.c)M.c--},next(){if(M.c<M.plan[M.r].length-1)M.c++;else M.phase='break'},back(){M.phase='play'},nextRound(){M.r++;M.c=0;M.phase='play'},setup(){M.phase='setup'},
+ // mixes the cards this round has not reached yet; with none left to mix, draws a different one
+ shuf(){const ids=M.plan[M.r],open=ids.map((_,k)=>k).filter(k=>k>=M.c&&!M.rev[ids[k]]);
+  if(open.length>1){const now=ids[M.c],a=shuffle(open.map(k=>ids[k]));if(a[0]===now)a.push(a.shift());open.forEach((k,n)=>ids[k]=a[n]);msg='Shuffled the cards left in this round.'}
+  else if(open[0]===M.c){const n=drawMix(picked(),'',1,new Set(M.plan.flat()))[0];if(n){ids[M.c]=n;msg='Drew a different card.'}else msg='No other cards to draw.'}
+  else msg='This card is already revealed. Go to the next one.'},
+ dud(){LIB.toggle(...splitKey(key()))},rev(){const k=key();if(M.rev[k])delete M.rev[k];else{M.rev[k]=1;LIB.see(...splitKey(k))}}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;msg='';DO[m]();render();if(['start','nextRound','setup'].includes(m)||M.phase==='break')scrollTo(0,0);else root.querySelector('[data-m="'+m+'"]')?.focus({preventScroll:true})});
+// updates only what changed, so a tap on Start straight after typing is not lost
+app.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.k!==undefined){const was=picked();M.decks=!d.k?[]:t.checked?[...was,d.k]:was.filter(x=>x!==d.k);const sel=picked();app.querySelectorAll('[data-k]').forEach(c=>c.checked=c.dataset.k?sel.includes(c.dataset.k):!sel.length);$('pkl').textContent=label()}
+ else if(t.id==='nR'){const n=+t.value;while(M.counts.length>n)M.counts.pop();while(M.counts.length<n)M.counts.push(M.counts.at(-1));$('each').innerHTML=each();$('nC').innerHTML=cardOpts()}
+ else if(t.id==='nC'){if(t.value)M.counts=M.counts.map(()=>+t.value);$('each').innerHTML=each();$('nC').innerHTML=cardOpts()}
+ else if(d.n!==undefined){t.value=M.counts[d.n]=clamp(t.value);$('nC').innerHTML=cardOpts()}
+ else return;$('tot').textContent=tot();save()});
+root.addEventListener('click',e=>{const d=root.querySelector('.pick');if(d?.open&&!d.contains(e.target))d.open=false});
+root.addEventListener('keydown',e=>{const d=root.querySelector('.pick');if(e.key==='Escape'&&d?.open){d.open=false;d.querySelector('summary').focus()}});
+LIB.on(()=>{if(M.phase!=='setup')render()});
+VIEW.wire(root,()=>splitKey(key()),()=>render());
 return render})();
 
 /* ---------- AI deck creation and saved decks ---------- */
