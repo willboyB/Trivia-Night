@@ -17,8 +17,10 @@ One section each for `music`, `movie` and `tv`:
 
 Card fields: music `id,title,artist,year,genre,level` (optional `streams,note,album,singleFirst`); movie `id,title,year,speaker,cast,genre,level`; tv `id,title,year,seasons,cast,type,level`.
 
-## For Claude
+## For LLMs generating more cards:
 Keep existing cards and decks when adding new ones. Never make up an ID: find each clip by web search. Return the full `cards.json`.
+
+Users: upload the existing json file and have the model append it with the new request.
 
 ## What this version does not do
 No AI deck generation and no syncing between devices. Scores, duds, saved decks and leaderboards stay in each browser. Answers are readable by anyone who opens `cards.json`.
