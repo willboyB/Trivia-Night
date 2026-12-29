@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Family Trivia Night GitHub</title>
-<meta name="claude:search" content="A scan-and-play family guessing game with three tabs. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder. This copy reads its cards from a JSON file for hosting on GitHub Pages.">
+<meta name="claude:search" content="A scan-and-play family guessing game with three tabs. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs on Spotify or YouTube and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder. This copy reads its cards from a JSON file for hosting on GitHub Pages.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
@@ -313,10 +313,10 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
  <div>
   <div class="ticket">
    <div class="no"><span id="cardNo"></span><em id="cardPos"></em></div>
-   <div id="qr" role="img" aria-label="QR code that opens this card's clip on YouTube"></div>
+   <div id="qr" role="img" aria-label="QR code that opens this card's clip"></div>
    <a id="here" href="#" target="_blank" rel="noopener">Or play it on this device</a>
   </div>
-  <p class="hint" style="margin:12px 0">YouTube shows the video title, which often names the show. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
+  <p class="hint" style="margin:12px 0">Most theme songs open in Spotify and quotes open on YouTube. Both show a title that often names the show. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
   <div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next card</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
  </div>
  <section class="ans" id="ans" aria-live="polite"></section>
@@ -401,11 +401,13 @@ summary{cursor:pointer;font-weight:800;min-height:44px}
 (async()=>{
 const loadFail=m=>{const p=document.createElement('p');p.setAttribute('role','alert');p.style.padding='16px';p.textContent=m;document.querySelector('.hub').after(p)};
 const K={music:['no','title','artist','year','genre','level','id','streams','note','album','singleFirst'],movie:['no','title','year','speaker','cast','genre','level','id'],tv:['no','title','year','seasons','cast','type','level','id']};
-const ID={music:/^[A-Za-z0-9]{22}$/,movie:/^[A-Za-z0-9_-]{11}$/,tv:/^[A-Za-z0-9_-]{11}$/};
+const ID={music:/^[A-Za-z0-9]{22}$/,movie:/^[A-Za-z0-9_-]{11}$/,tv:/^([A-Za-z0-9_-]{11}|[A-Za-z0-9]{22})$/};
 let FILE;
 try{const res=await fetch('cards.json',{cache:'no-cache'});if(!res.ok)throw new Error('the file was not found');FILE=await res.json()}
 catch(e){loadFail('Could not load cards.json: '+e.message+'. Keep it in the same folder as index.html and open the page from a web address, not from a saved file.');return}
 const LOADED={},META={};
+// a TV card may carry a Spotify track id in `spotify`, or have one as its id; every other movie or TV card plays its YouTube video id
+const vidUrl=(g,id)=>{const t=META[g]?.get(id)?.spotify||(g==='tv'&&id);return /^[A-Za-z0-9]{22}$/.test(t||'')?'https://open.spotify.com/track/'+t:'https://www.youtube.com/watch?v='+encodeURIComponent(id)};
 for(const g of ['music','movie','tv']){const cards=new Map();
  for(const c of FILE[g]?.cards||[]){if(!c||!ID[g].test(c.id)||!c.title){console.warn('Skipped a '+g+' card without a valid id and title',c);continue}(META[g]||(META[g]=new Map())).set(c.id,c);cards.set(c.id,K[g].map(k=>k==='no'?0:c[k]??(k==='singleFirst'?0:'')))}
  if(!cards.size){loadFail('cards.json has no usable '+g+' cards.');return}
@@ -669,7 +671,7 @@ function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code co
  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
  el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
-function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube.com/watch?v='+s[7];
+function render(){const s=cur(),no=s[0],on=!!st.rev[no],url=vidUrl('tv',s[7]);
  $('cardNo').textContent='Episode '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
  $('dud').textContent=LIB.isDud('tv',s[7])?'Dud: removed from library (undo)':'Mark as dud';
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
@@ -734,7 +736,7 @@ const NAMES={music:'Music',movie:'Movies',tv:'TV'};
 const FIELDS={music:[['title','Title',1],['artist','Artist',2],['year','Year',3]],
  movie:[['title','Movie',1],['year','Year',2],['speaker','Speaker',3],['cast','Lead cast',4]],
  tv:[['title','Show',1],['year','Start year',2],['seasons','Seasons',3],['cast','Main cast',4]]};
-const clipUrl=(g,c)=>g==='music'?'https://open.spotify.com/track/'+encodeURIComponent(c[CATS.music.i]):'https://www.youtube.com/watch?v='+encodeURIComponent(c[CATS[g].i]);
+const clipUrl=(g,c)=>g==='music'?'https://open.spotify.com/track/'+encodeURIComponent(c[CATS.music.i]):vidUrl(g,c[CATS[g].i]);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
