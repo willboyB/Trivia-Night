@@ -3,21 +3,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Family Trivia Night GitHub</title>
-<meta name="claude:search" content="A scan-and-play family guessing game with three tabs. Music plays songs in Spotify, Movies plays film clips and TV plays theme songs on Spotify or YouTube and quotes on YouTube, each from a QR code, with hidden answers to reveal and a deck request builder. This copy reads its cards from a JSON file for hosting on GitHub Pages.">
+<meta name="claude:search" content="A scan-and-play family guessing game. Tabs for All Trivia, Music, Movies and TV Shows play songs, film clips, theme songs and quotes from a QR code or a Play button, with hidden answers and optional team scorekeeping. Deck Editor makes new decks. This copy reads its cards from a JSON file for hosting on GitHub Pages.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* COLOUR SCHEMES, one per tab: Chaos Black, Oceanic Noir, Subterranean River, Theatre Blue, Mega Blue.
+   bg = the page, panel = boxes and buttons, tix = the card behind the QR code, pri = main buttons and selected items. */
+:root{color-scheme:dark;--c1:#0D110F;--c2:#172B35;--c3:#1C3A51;--c4:#204A7A;--c5:#3569A3}
+body{--t-bg:var(--c1);--t-panel:var(--c2);--t-tix:var(--c4);--t-ink:#F1F6FB;--t-mute:#A9C1DA;--t-line:#5F7C94;--t-pri:#D6E6F7;--t-on:var(--c1)}
+body[data-scheme=music]{--t-bg:var(--c2);--t-panel:var(--c1);--t-tix:var(--c5);--t-line:#66869B}
+body[data-scheme=movie]{--t-bg:var(--c3);--t-panel:var(--c2);--t-tix:var(--c5);--t-line:#7394AD}
+body[data-scheme=tv]{--t-bg:var(--c4);--t-panel:var(--c2);--t-tix:var(--c1);--t-mute:#C5D8EC;--t-line:#85A5C8}
+body[data-scheme=editor]{--t-bg:var(--c5);--t-panel:var(--c3);--t-tix:var(--c1);--t-mute:#EAF2FA;--t-line:#A9C6E4}
 [hidden]{display:none!important}
-body{margin:0;background:light-dark(#f2eee7,#0f0f0f);color:light-dark(#161514,#f2eee7);font:16px/1.5 Archivo,system-ui,sans-serif}
-.hub{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid light-dark(#d8d0c3,#2c2b29)}
-.hub h1{margin:0;font-size:24px}
-.hub nav{display:flex;flex-wrap:wrap;gap:6px}
-.hub a{min-height:44px;display:flex;align-items:center;padding:0 22px;border-radius:999px;border:1.5px solid light-dark(#d8d0c3,#2c2b29);color:inherit;text-decoration:none;font-weight:800}
-.hub a[aria-current=page]{background:light-dark(#161514,#f2eee7);color:light-dark(#f2eee7,#0f0f0f)}
+body{margin:0;background:var(--t-bg);color:var(--t-ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+.hub{padding-block:12px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hub h1{margin:0 0 6px;font-size:22px}
+.hub nav{display:flex;gap:3px;max-width:760px}
+.hub nav a{flex:1 1 auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 2px;border:1px solid #ffffff40;border-bottom:4px solid transparent;border-radius:8px;background:var(--tab);color:#fff;text-decoration:none;font-weight:600;font-size:clamp(11px,3.3vw,16px);white-space:nowrap}
+.hub nav a[aria-current=page]{border-color:#fff;font-weight:800}
+.hub [data-tab=all]{--tab:var(--c1)}.hub [data-tab=music]{--tab:var(--c2)}.hub [data-tab=movie]{--tab:var(--c3)}.hub [data-tab=tv]{--tab:var(--c4)}.hub [data-tab=editor]{--tab:var(--c5)}
+.sub{padding-block:12px 4px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.seg{display:flex;max-width:520px;margin:0 auto;border:1.5px solid var(--t-line);background:var(--t-panel);border-radius:10px;overflow:hidden}
+.seg button{flex:1 1 0;min-height:44px;padding:0 6px;border:0;background:none;color:inherit;font:600 15px Archivo,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--t-pri);color:var(--t-on)}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 </style>
-<header class="hub"><h1>Family Trivia Night</h1><nav aria-label="Game"><a href="#night" id="gNight">Game night</a><a href="#create" id="gCreate">Saved decks</a><a href="#music" id="gMusic">Music</a><a href="#movie" id="gMovie">Movies</a><a href="#tv" id="gTv">TV</a></nav></header>
-<div id="hostMusic"></div><div id="hostMovie" hidden></div><div id="hostTv" hidden></div><div id="hostNight" hidden></div><div id="hostCreate" hidden></div>
+<header class="hub"><h1>Family Trivia Night</h1><nav aria-label="Sections"><a href="#all" data-tab="all">All Trivia</a><a href="#music" data-tab="music">Music</a><a href="#movie" data-tab="movie">Movies</a><a href="#tv" data-tab="tv">TV Shows</a><a href="#editor" data-tab="editor">Deck Editor</a></nav></header>
+<div class="sub" id="modeBar" hidden><div class="seg" role="group" aria-label="How to play"><button type="button" data-mode="play">Just play</button><button type="button" data-mode="score">Keep score</button></div></div>
+<div class="sub" id="editBar" hidden><div class="seg" role="group" aria-label="Kind of deck"><button type="button" data-cat="music">Music</button><button type="button" data-cat="movie">Movies</button><button type="button" data-cat="tv">TV Shows</button></div></div>
+<div id="hostMix" hidden></div><div id="hostMusic" hidden></div><div id="hostMovie" hidden></div><div id="hostTv" hidden></div><div id="hostNight" hidden></div><div id="hostScoreMusic" hidden></div><div id="hostScoreMovie" hidden></div><div id="hostScoreTv" hidden></div><div id="hostCreate" hidden></div>
 <template id="tMusic"><style>
 /* VOICE: a party game at the family table: bold, warm, quick to read from across a room.
    IDEA: a record sliding out of its sleeve: the white card is the sleeve, the record behind it is "now playing".
@@ -44,11 +59,6 @@ h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
 .tabs a{min-height:40px;display:flex;align-items:center;padding:0 16px;border-radius:999px;color:inherit;text-decoration:none;font-weight:600}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
 </style>
-<header class="band top wrap">
-  <h2 class="gt">Music <span>Edition</span></h2>
-  <nav class="tabs" aria-label="Views"><a href="#music" id="tPlay">Play</a><a href="#music-request" id="tReq">Request a deck</a></nav>
-</header>
-
 <div id="vPlay">
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;color:var(--mute);padding-bottom:0}
@@ -89,15 +99,9 @@ select,input[type=text],input[type=number],textarea{min-height:44px;padding:8px 
       <div class="card">
         <div class="no"><span id="cardNo">No. 1</span><em id="cardPos">card 1 of 1</em></div>
         <div id="qr" role="img" aria-label="QR code that opens this card's song in Spotify"></div>
-        <a class="here" id="here" href="#">Or play it on this device</a>
       </div>
     </div>
-    <div class="ctrls">
-      <button class="btn" id="prev" type="button">Previous</button>
-      <button class="btn" id="next" type="button">Next card</button>
-      <button class="btn" id="shuf" type="button">Shuffle</button>
-      <button class="btn" id="dud" type="button">Mark as dud</button>
-    </div>
+    <div class="ctl"><button class="btn" id="prev" type="button" aria-label="Previous card">‹</button><a class="btn" id="here" href="#" target="_blank" rel="noopener">Play</a><button class="btn" id="next" type="button">Next</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
   </div>
   <section class="ans" id="ans" aria-live="polite"></section>
 </main>
@@ -119,7 +123,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;w
 </style>
 <section class="band wrap strip">
   <h2>Cards</h2>
-  <div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+  <div class="nums" id="nums"></div>
   <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg"></span></div>
 </section>
 <section class="band wrap sheet" id="sheetBand">
@@ -148,6 +152,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
 @media(max-width:860px){.req{grid-template-columns:minmax(0,1fr)}.out{position:static}}
 @media(max-width:520px){.sl{grid-template-columns:minmax(0,1fr) 3.2em 3.2em}.sl input{grid-column:1/-1;grid-row:2}}
 </style>
+<div class="band wrap" style="padding-bottom:0"><div class="how"><div class="seg" id="how" role="group" aria-label="How to make this deck"><button type="button" data-how="new">Request New</button><button type="button" data-how="lib">Build from Library</button></div><p class="hint only-new">Writes a request for Claude to find brand-new cards.</p><p class="hint only-lib">Makes a deck right now from the cards you already have. <span id="libMsg" role="status"></span></p></div></div>
 <main class="band wrap req">
   <div>
     <section class="grp">
@@ -156,7 +161,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
         <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName"></div>
         <div class="fld"><label for="rSize">Number of songs: <span id="rSizeV"></span></label><input type="range" id="rSize" min="20" max="150" step="10"></div>
       </div>
-      <div class="fld"><label for="rPlayers">Who's playing</label><textarea id="rPlayers" placeholder="Ages, and which eras or kinds of music each person knows well"></textarea></div>
+      <div class="fld only-new"><label for="rPlayers">Who's playing</label><textarea id="rPlayers" placeholder="Ages, and which eras or kinds of music each person knows well"></textarea></div>
     </section>
     <section class="grp"><h2>Decades</h2><p class="hint">Drag to set how much of the deck each decade gets. Percentages and song counts update as you go.</p><div id="sDec"></div></section>
     <section class="grp"><h2>Genres</h2><p class="hint">Rough weights are fine here; I'll stay close to them.</p><div id="sGen"></div></section>
@@ -175,15 +180,15 @@ textarea{width:100%;min-height:88px;resize:vertical}
       <h2>Requests</h2>
       <div class="fld"><label for="rArt">Artists the family asked for</label><textarea id="rArt" placeholder="One per line. These show up, and similar artists get a little more weight, but they won't take over the deck."></textarea></div>
       <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid" placeholder="Artists, songs or styles to skip"></textarea></div>
-      <div class="fld"><label for="rMore">Anything else</label><textarea id="rMore" placeholder="Themes, must-have songs, inside jokes"></textarea></div>
+      <div class="fld only-new"><label for="rMore">Anything else</label><textarea id="rMore" placeholder="Themes, must-have songs, inside jokes"></textarea></div>
     </section>
   </div>
   <aside class="out">
-    <h2 style="font-size:24px">Your request</h2>
-    <p class="hint">Copy this and paste it into a chat in the Trivia Game project. Your settings stay saved on this device.</p>
-    <pre id="rOut"></pre>
-    <div class="row" style="margin:12px 0"><button class="btn red" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" and "Anything else" only apply when you copy the request to Claude.</p>
-    <div class="row"><button class="btn red" id="rCopy" type="button">Copy request</button><button class="btn" id="rReset" type="button">Reset to defaults</button><span id="rMsg"></span></div>
+    <div class="only-new"><h2 style="font-size:24px">Your request</h2>
+    <p class="hint">Copy this and paste it into a chat in the Trivia project. Your settings stay saved on this device.</p>
+    <pre id="rOut"></pre></div>
+    <div class="row only-lib" style="margin:12px 0"><button class="btn red" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div>
+    <div class="row"><button class="btn red only-new" id="rCopy" type="button">Copy request</button><button class="btn" id="rReset" type="button">Reset to defaults</button><span id="rMsg"></span></div>
   </aside>
 </main>
 </div>
@@ -228,9 +233,6 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:14px}
 </style>
 
-<header class="wrap top"><h2 class="gt">Movie Quote <span>Edition</span></h2>
-<nav class="tabs" aria-label="Views"><a href="#movie" id="tPlay">Play</a><a href="#movie-request" id="tReq">Request a deck</a></nav></header>
-
 <div id="vPlay">
 <div class="wrap row"><label for="deckSel">Deck</label><select id="deckSel"></select><span id="progress" class="hint"></span></div>
 <main class="wrap play">
@@ -238,30 +240,30 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="ticket">
    <div class="no"><span id="cardNo"></span><em id="cardPos"></em></div>
    <div id="qr" role="img" aria-label="QR code that opens this card's clip on YouTube"></div>
-   <a id="here" href="#" target="_blank" rel="noopener">Or play it on this device</a>
   </div>
+  <div class="ctl"><button class="btn" id="prev" type="button" aria-label="Previous card">‹</button><a class="btn" id="here" href="#" target="_blank" rel="noopener">Play</a><button class="btn" id="next" type="button">Next</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
   <p class="hint" style="margin:12px 0">YouTube shows the video title, which often names the movie. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
-  <div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next card</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
  </div>
  <section class="ans" id="ans" aria-live="polite"></section>
 </main>
-<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div>
 <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
 <section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Movie</th><th>Year</th><th>Says it</th><th>Leads</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
 </div>
 
-<div id="vReq" hidden><main class="wrap req">
+<div id="vReq" hidden><div class="wrap" style="padding-bottom:0"><div class="how"><div class="seg" id="how" role="group" aria-label="How to make this deck"><button type="button" data-how="new">Request New</button><button type="button" data-how="lib">Build from Library</button></div><p class="hint only-new">Writes a request for Claude to find brand-new cards.</p><p class="hint only-lib">Makes a deck right now from the cards you already have. <span id="libMsg" role="status"></span></p></div></div><main class="wrap req">
  <div>
   <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName" value="Our movie night"></div>
   <div class="fld"><label for="rSize">Number of clips: <span id="sizeV"></span></label><input type="range" id="rSize" min="10" max="60" step="5" value="30"></div>
-  <div class="fld"><label for="rPlayers">Who's playing (ages, favorite kinds of movies)</label><textarea id="rPlayers"></textarea></div>
+  <div class="fld only-new"><label for="rPlayers">Who's playing (ages, favorite kinds of movies)</label><textarea id="rPlayers"></textarea></div>
   <h2>Decades</h2><div id="sDec"></div><h2>Genres</h2><div id="sGen"></div><h2>Difficulty</h2><div id="sDif"></div>
   <div class="fld"><label for="rRating">Highest movie rating</label><select id="rRating"><option>G</option><option>PG</option><option selected>PG-13</option><option>R</option></select></div>
   <div class="fld"><label for="rLike">Movies or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" only applies when you copy the request to Claude.</p><pre id="rOut"></pre>
- <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
+ <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div></div>
+ <div class="only-new"><h2>Your request</h2><p class="hint">Copy this and paste it into a chat in the Trivia project to get an updated cards.json.</p><pre id="rOut"></pre>
+ <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></div></aside>
 </main></div>
 
 </template>
@@ -304,9 +306,6 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:14px}
 </style>
 
-<header class="wrap top"><h2 class="gt">TV <span>Edition</span></h2>
-<nav class="tabs" aria-label="Views"><a href="#tv" id="tPlay">Play</a><a href="#tv-request" id="tReq">Request a deck</a></nav></header>
-
 <div id="vPlay">
 <div class="wrap row"><label for="deckSel">Deck</label><select id="deckSel"></select><span id="progress" class="hint"></span></div>
 <main class="wrap play">
@@ -314,30 +313,30 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="ticket">
    <div class="no"><span id="cardNo"></span><em id="cardPos"></em></div>
    <div id="qr" role="img" aria-label="QR code that opens this card's clip"></div>
-   <a id="here" href="#" target="_blank" rel="noopener">Or play it on this device</a>
   </div>
+  <div class="ctl"><button class="btn" id="prev" type="button" aria-label="Previous card">‹</button><a class="btn" id="here" href="#" target="_blank" rel="noopener">Play</a><button class="btn" id="next" type="button">Next</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
   <p class="hint" style="margin:12px 0">Most theme songs open in Spotify and quotes open on YouTube. Both show a title that often names the show. Have one person scan, tap play, and turn the phone face down so everyone only listens. Skip any ad first.</p>
-  <div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next card</button><button class="btn" id="shuf" type="button">Shuffle</button><button class="btn" id="dud" type="button">Mark as dud</button></div>
  </div>
  <section class="ans" id="ans" aria-live="polite"></section>
 </main>
-<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div><div class="row lib" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label>New deck of <select id="bSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="0">all</option></select></label><label>Level <select id="bLevel"><option value="">Any</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn" id="build" type="button">Build from library</button><span id="libMsg" role="status"></span></div>
+<section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div>
 <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
 <section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Show</th><th>Started</th><th>Seasons</th><th>Main cast</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
 </div>
 
-<div id="vReq" hidden><main class="wrap req">
+<div id="vReq" hidden><div class="wrap" style="padding-bottom:0"><div class="how"><div class="seg" id="how" role="group" aria-label="How to make this deck"><button type="button" data-how="new">Request New</button><button type="button" data-how="lib">Build from Library</button></div><p class="hint only-new">Writes a request for Claude to find brand-new cards.</p><p class="hint only-lib">Makes a deck right now from the cards you already have. <span id="libMsg" role="status"></span></p></div></div><main class="wrap req">
  <div>
   <div class="fld"><label for="rName">Deck name</label><input type="text" id="rName" value="Our TV night"></div>
   <div class="fld"><label for="rSize">Number of clips: <span id="sizeV"></span></label><input type="range" id="rSize" min="10" max="60" step="5" value="30"></div>
-  <div class="fld"><label for="rPlayers">Who's playing (ages, favorite kinds of shows)</label><textarea id="rPlayers"></textarea></div>
+  <div class="fld only-new"><label for="rPlayers">Who's playing (ages, favorite kinds of shows)</label><textarea id="rPlayers"></textarea></div>
   <h2>Theme songs and quotes</h2><div id="sTyp"></div><h2>Decade the show started</h2><div id="sDec"></div><h2>Genres</h2><div id="sGen"></div><h2>Difficulty</h2><div id="sDif"></div>
   <div class="fld"><label for="rRating">Highest TV rating</label><select id="rRating"><option>TV-G</option><option>TV-PG</option><option selected>TV-14</option><option>TV-MA</option></select></div>
   <div class="fld"><label for="rLike">Shows or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" only applies when you copy the request to Claude.</p><pre id="rOut"></pre>
- <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
+ <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div></div>
+ <div class="only-new"><h2>Your request</h2><p class="hint">Copy this and paste it into a chat in the Trivia project to get an updated cards.json.</p><pre id="rOut"></pre>
+ <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></div></aside>
 </main></div>
 
 </template>
@@ -394,7 +393,7 @@ fieldset{grid-column:1/-1;border:1.5px solid var(--line);border-radius:8px}.chk{
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:800;min-height:44px}
 </style><div class="wrap">
-<h2>Decks from cards.json</h2><p class="mute">These are on every device. Open one to play it.</p><div id="filed"></div>
+<h2 id="hFile"></h2><p class="mute">These are on every device. Open one to play it.</p><div id="filed"></div>
 <h2>Decks saved in this browser</h2><p class="mute">Saved in this browser only. To put a deck on every device, add it to cards.json.</p><div id="saved"></div>
 </div></template>
 <script>
@@ -480,9 +479,33 @@ const oldDecade=c=>{const y=+c.year;return y<1980?'Before 1980':Math.min(2020,Ma
 function finishDeck(g,picked,size,name,out,after){
  if(!picked.length){out.textContent='No cards match these settings. Loosen the rating, leave-outs or zeroed sliders, or add more cards.';return}
  const id=LIB.saveDeck(g,picked.map(c=>c.id),String(name||'My deck').trim().slice(0,40)||'My deck');
- out.textContent='Built '+picked.length+' cards'+(picked.length<size?' of '+size+'. The library does not have more that fit.':'.');after(id)}
+ out.textContent='Built '+picked.length+' cards'+(picked.length<size?' of '+size+'. The library does not have more that fit.':'.');pref.set('mode:'+g,'play');after(id)}
 const CATS={};
-const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));return r};
+const COMMON=`.ctl{display:flex;gap:6px;margin-top:14px;max-width:560px}
+.ctl .btn{flex:1 1 auto;min-width:0;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;font-size:clamp(12px,3.6vw,16px);white-space:nowrap;text-decoration:none;color:inherit}
+.ctl .btn:first-child{flex:0 0 38px;font-size:22px}
+.seg{display:flex;max-width:520px;margin:0 auto;border:1.5px solid var(--t-line);background:var(--t-panel);border-radius:10px;overflow:hidden}
+.seg button{flex:1 1 0;min-height:44px;padding:0 6px;border:0;background:none;color:inherit;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--t-pri);color:var(--t-on)}
+.seg button:focus-visible{outline-offset:-3px}
+.how .hint{text-align:center;margin-top:8px}
+[data-how=lib] .only-new,[data-how=new] .only-lib{display:none!important}
+.pick summary::-webkit-details-marker{display:none}
+@media(max-width:760px){#deckSel{flex:1 0 100%;width:100%}}
+:host{--bg:var(--t-bg);--ink:var(--t-ink);--mute:var(--t-mute);--line:var(--t-line);--panel:var(--t-panel);--gold:var(--t-pri);--red:var(--t-pri);--redink:var(--t-pri);--goldink:var(--t-pri);--velvet:var(--t-tix)}
+.btn.red,.btn.gold,.btn.on{color:var(--t-on)}
+::placeholder{color:var(--t-mute);opacity:1}
+.ticket{background:var(--t-tix)}
+.label{background:var(--c5)}.disc{box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 6px #0b0b0b,0 0 0 1px #ffffff30}
+.chip-n.done,.n.done,.chip-n.done.dud{background:var(--c5);border-color:var(--c5);color:#fff}
+.chip-n.dud,.n.dud{color:var(--t-mute);opacity:.75}
+:focus-visible{outline-color:#fff}`;
+const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));const c=document.createElement('style');c.textContent=COMMON;r.append(c);return r};
+const pref={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// Request New or Build from Library, remembered for each category
+function howToggle(root,g){const box=root.getElementById('vReq'),seg=root.getElementById('how');
+ const show=v=>{box.dataset.how=v;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.how===v))};
+ seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pref.set('how:'+g,b.dataset.how);show(b.dataset.how)}});show(pref.get('how:'+g)==='lib'?'lib':'new')}
 const music=(root=>{
 new MutationObserver(()=>{for(const c of root.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(root,{childList:true,subtree:true});
 // [no, title, artist, year, genre, level, spotifyId, streams, why, album, singleFirst]
@@ -491,8 +514,8 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-function view(req){$('vPlay').hidden=req;$('vReq').hidden=!req;
-  $(req?'tReq':'tPlay').setAttribute('aria-current','page');$(req?'tPlay':'tReq').removeAttribute('aria-current')}
+function view(req){$('vPlay').hidden=req;$('vReq').hidden=!req}
+howToggle(root,'music');
 /* ---------- play ---------- */
 const url=id=>'https://open.spotify.com/track/'+id;
 const decadeOf=y=>y<1970?'60s and earlier':(y<2000?String(y).slice(2,3)+'0s':String(Math.floor(y/10)*10)+'s');
@@ -502,7 +525,7 @@ const key=d=>'songdeck:v1:'+d.id;
 function load(d){const s=store.get(key(d));if(!s||!Array.isArray(s.order)||s.order.length!==d.songs.length)return {order:d.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};return s}
 const save=()=>store.set(key(deck),st);
 const song=()=>deck.songs[st.order[st.pos]];
-function drawQR(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+function drawQR(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Tap Play instead.';return}
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=2;let p='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+m)+','+(r+m)+'h1v1h-1z';
   el.innerHTML='<svg viewBox="0 0 '+(n+2*m)+' '+(n+2*m)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+p+'" fill="#111"/></svg>'}
@@ -511,7 +534,7 @@ function render(){const s=song(),no=s[0],shown=!!st.rev[no];
   $('cardNo').textContent='No. '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;
   $('lbl').innerHTML='No. '+esc(no)+'<small>'+(shown?'revealed':'now playing')+'</small>';
   $('stage').classList.toggle('spinning',!shown);drawQR(url(s[6]));$('here').href=url(s[6]);
-  $('dud').classList.toggle('on',!!LIB.isDud('music',s[6]));$('dud').textContent=LIB.isDud('music',s[6])?'Dud: removed from library (undo)':'Mark as dud';
+  $('dud').classList.toggle('on',!!LIB.isDud('music',s[6]));$('dud').textContent=LIB.isDud('music',s[6])?'Undo dud':'Mark as dud';
   $('ans').innerHTML=shown
    ?'<div class="facts">'+fact('Song',esc(s[1]))+fact('Artist',esc(s[2]))+fact('Year',esc(s[3]))+'</div><div class="alb">'+albumLine(s)+'</div><div class="tags"><span>'+esc(decadeOf(s[3]))+'</span><span>'+esc(s[4])+'</span><span>'+esc(s[5])+'</span></div>'+(s[8]?'<p class="why">'+esc(s[8])+'</p>':'')+'<button class="btn" id="hide" type="button">Hide answer</button>'
    :'<div class="facts">'+fact('Song','?',1)+fact('Artist','?',1)+fact('Year','?',1)+'</div><p class="hint">Scan the code with a phone camera to play the song in Spotify. Guess the song, artist and year, then reveal.</p><button class="btn red" id="rev" type="button">Reveal answer</button>';
@@ -577,13 +600,11 @@ $('rBuild').addEventListener('click',()=>{const size=+R.size,art=listIn(R.art),a
  const w=list=>Object.fromEntries(list.map(x=>[x[0],+R.w[x[0]]]));
  const picked=pickDeck(cards,size,[{of:c=>{const y=+c.year;return y<1970?'d60':'d'+String(Math.floor(y/10)*10).slice(2)},w:w(DEC)},{of:g,w:w(GEN)},{of:c=>({Easy:'easy',Medium:'med',Hard:'hard'})[c.level]||null,w:w(DIF)}],
   [[c=>String(c.artist).toLowerCase(),+R.max],[c=>g(c)==='disney'||g(c)==='xmas'?g(c):null,+R.maxSp]],c=>art.some(a=>String(c.artist).toLowerCase().includes(a)));
- finishDeck('music',picked,size,R.name,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#music'})});
+ finishDeck('music',picked,size,R.name,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='music'})});
 
 function allDecks(){return [...DECKS,...LIB.built('music',DECKS,6)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';render()}
-$('build').addEventListener('click',()=>{const id=LIB.build('music',DECKS,6,5,+$('bSize').value,$('bLevel').value);
- if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
 CATS.music={decks:DECKS,i:6,lv:5,all:allDecks};
 return view})(mount('hostMusic','tMusic'));
@@ -594,18 +615,18 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;
- $(r?'tReq':'tPlay').setAttribute('aria-current','page');$(r?'tPlay':'tReq').removeAttribute('aria-current')}
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r}
+howToggle(root,'movie');
 let deck,st;
 const fresh=()=>({order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}});
 const cur=()=>deck.songs[st.order[st.pos]];
-function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Tap Play instead.';return}
  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
  el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 function render(){const s=cur(),no=s[0],on=!!st.rev[no],url='https://www.youtube.com/watch?v='+s[7];
  $('cardNo').textContent='Scene '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
- $('dud').textContent=LIB.isDud('movie',s[7])?'Dud: removed from library (undo)':'Mark as dud';
+ $('dud').textContent=LIB.isDud('movie',s[7])?'Undo dud':'Mark as dud';
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
  $('ans').innerHTML=f('Movie',s[1])+f('Year',s[2])+f('Who says it',s[3])+f('Lead cast',s[4])+
   (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">5 points for the movie, up to 5 for the year, and up to 5 for the speaker and lead actors.</p>')+
@@ -644,14 +665,12 @@ $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
 $('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['G','PG','PG-13','R'],max=order.indexOf($('rRating').value);
  const cards=libraryCards('movie').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
  const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?movieGenre:box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
- finishDeck('movie',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#movie'})};
+ finishDeck('movie',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='movie'})};
 
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('movie',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('movie',DECKS,7).length+' cards';render()}
-$('build').addEventListener('click',()=>{const id=LIB.build('movie',DECKS,7,6,+$('bSize').value,$('bLevel').value);
- if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
 CATS.movie={cols:{speaker:3,cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostMovie','tMovie'));
@@ -662,18 +681,18 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;
- $(r?'tReq':'tPlay').setAttribute('aria-current','page');$(r?'tPlay':'tReq').removeAttribute('aria-current')}
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r}
+howToggle(root,'tv');
 let deck,st;
 const fresh=()=>({order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}});
 const cur=()=>deck.songs[st.order[st.pos]];
-function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
+function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code could not load. Tap Play instead.';return}
  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
  el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 function render(){const s=cur(),no=s[0],on=!!st.rev[no],url=vidUrl('tv',s[7]);
  $('cardNo').textContent='Episode '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
- $('dud').textContent=LIB.isDud('tv',s[7])?'Dud: removed from library (undo)':'Mark as dud';
+ $('dud').textContent=LIB.isDud('tv',s[7])?'Undo dud':'Mark as dud';
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
  $('ans').innerHTML=f('TV show',s[1])+f('Year it started',s[2])+f('Number of seasons',s[3])+f('Main cast',s[4])+
   (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. 5 points for the show, 3 for the seasons, and up to 5 each for the start year and the main cast.</p>')+
@@ -713,25 +732,18 @@ $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
 $('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['TV-G','TV-PG','TV-14','TV-MA'],max=order.indexOf($('rRating').value);
  const cards=libraryCards('tv').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
  const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?(c=>c.genre||null):box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
- finishDeck('tv',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#tv'})};
+ finishDeck('tv',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='tv'})};
 
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('tv',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('tv',DECKS,7).length+' cards';render()}
-$('build').addEventListener('click',()=>{const id=LIB.build('tv',DECKS,7,6,+$('bSize').value,$('bLevel').value);
- if(!id){$('libMsg').textContent='No cards left at that level.';return}libRefresh();$('deckSel').value=id;pick(id);$('libMsg').textContent='Built '+deck.name+' with '+deck.songs.length+' cards.'});
 LIB.on(libRefresh);libRefresh();
 CATS.tv={cols:{cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostTv','tTv'));
-const games={music:['hostMusic','gMusic',music],movie:['hostMovie','gMovie',movie],tv:['hostTv','gTv',tv]};
-const route=()=>{const h=location.hash.slice(1),name=h.split('-')[0],on=games[name]?name:'music';
- for(const [k,[host,tab]] of Object.entries(games)){document.getElementById(host).hidden=k!==on;const t=document.getElementById(tab);if(k===on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
- games[on][2](h.endsWith('request'))};
-addEventListener('hashchange',route);route();
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NAMES={music:'Music',movie:'Movies',tv:'TV'};
+const NAMES={music:'Music',movie:'Movies',tv:'TV Shows'};
 // which card columns are scored, per category: [key, label, column]
 const FIELDS={music:[['title','Title',1],['artist','Artist',2],['year','Year',3]],
  movie:[['title','Movie',1],['year','Year',2],['speaker','Speaker',3],['cast','Lead cast',4]],
@@ -742,9 +754,15 @@ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
 const rootOf=(host,tpl)=>mount(host,tpl);
 
+function drawQr(el,text){if(!window.qrcode){el.textContent='QR code could not load. Tap Play instead.';return}
+ const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
+ el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 /* ---------- game night ---------- */
-const night=(()=>{
-const root=rootOf('hostNight','tNight'),app=root.getElementById('app'),$=id=>root.getElementById(id);
+// only: null for All Trivia, or the one category this copy scores
+let results=read('night:results')||[],plans=read('night:plans')||[];
+const makeNight=(host,only)=>{
+const sfx=only?':'+only:'',GAME=only?'game':'game night',mine=x=>(x.only||null)===only;
+const root=rootOf(host,'tNight'),app=root.getElementById('app'),$=id=>root.getElementById(id);
 const defPts=()=>({music:{title:5,artist:5,year:5},movie:{title:5,year:5,both:5,leads:4,speaker:3},tv:{title:5,year:5,seasons:3,cast:5}});
 const PTS_LABELS={both:'Speaker and all leads',leads:'All lead actors only',speaker:'Speaker only',cast:'All main cast',year:'Exact year'};
 // carry a saved game over from the earlier 1-point scoring without losing what was marked
@@ -760,10 +778,10 @@ function points(g,f,card,P){let n=(f.title?P.title:0)+(f.year!==undefined&&f.yea
  const speaker=card[CATS.movie.cols.speaker],leadSpeaks=names(card[CATS.movie.cols.cast]).includes(speaker),all=f.cast===0;
  if(all&&(f.speaker||leadSpeaks))return n+P.both;
  return n+Math.max(f.cast!==undefined?Math.max(0,P.leads-f.cast):0,f.speaker?P.speaker:0)}
-const fresh=()=>({v:3,rev:0,phase:'setup',teams:['Team 1','Team 2'],rounds:[{cat:'music',count:5,level:'',deck:'',mult:1},{cat:'movie',count:5,level:'',deck:'',mult:1},{cat:'tv',count:5,level:'',deck:'',mult:2}],pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
-let S=upgrade(read('night:v1')||fresh()),results=read('night:results')||[],plans=read('night:plans')||[],db=null,msg='',timer,busy=false,dirty=false,armed='';
-async function flush(){if(!db||busy)return;busy=true;while(dirty){dirty=false;try{await db.doc('night/current').set({json:JSON.stringify(S)})}catch(e){msg='Could not save to the artifact. Scores are kept in this browser only.';render()}}busy=false}
-function save(){S.rev=Date.now();put('night:v1',S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,400)}
+const fresh=()=>({v:3,rev:0,phase:'setup',teams:read('night:teams')||['Team 1','Team 2'],rounds:only?[{cat:only,count:10,level:'',deck:'',mult:1}]:[{cat:'music',count:5,level:'',deck:'',mult:1},{cat:'movie',count:5,level:'',deck:'',mult:1},{cat:'tv',count:5,level:'',deck:'',mult:2}],pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
+let S=upgrade(read('night:v1'+sfx)||fresh()),db=null,msg='',timer,busy=false,dirty=false,armed='';
+async function flush(){if(!db||busy)return;busy=true;while(dirty){dirty=false;try{await db.doc('night/current'+(only||'')).set({json:JSON.stringify(S)})}catch(e){msg='Could not save to the artifact. Scores are kept in this browser only.';render()}}busy=false}
+function save(){S.rev=Date.now();put('night:v1'+sfx,S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,400)}
 const act=()=>{save();render()};
 const cardOf=(g,id)=>LIB.everything(g,CATS[g].decks).get(id);
 const got=team=>(S.awards[S.r+'_'+S.c]||{})[team]||{};
@@ -775,10 +793,10 @@ function scores(){const t=S.teams.map((_,i)=>({total:S.adj[i]||0,rounds:S.plan.m
 const num=n=>Math.round(n*100)/100;
 function board(rounds){const sc=scores(),order=S.teams.map((n,i)=>({n,i,...sc[i]})).sort((a,b)=>b.total-a.total);
  return '<div class="scroll"><table><thead><tr><th>Rank</th><th>Team</th>'+(rounds?S.plan.map((_,r)=>'<th>R'+(r+1)+'</th>').join(''):'')+'<th>Total</th></tr></thead><tbody>'+order.map(t=>'<tr><td>'+(1+order.filter(o=>o.total>t.total).length)+'</td><td>'+esc(t.n)+'</td>'+(rounds?t.rounds.map(v=>'<td>'+num(v)+'</td>').join(''):'')+'<td><b>'+num(t.total)+'</b></td></tr>').join('')+'</tbody></table></div>'}
-function allTime(){const m=new Map();results.forEach(g=>{const best=Math.max(...g.teams.map(t=>t.score));g.teams.forEach(t=>{const k=t.name.trim().toLowerCase(),e=m.get(k)||{name:t.name,games:0,wins:0,pts:0};e.games++;e.pts+=t.score;if(t.score===best)e.wins++;m.set(k,e)})});
- if(!m.size)return '<p class="mute">Finished game nights will appear here.</p>';
+function allTime(){const m=new Map(),shown=only?results.filter(mine):results;shown.forEach(g=>{const best=Math.max(...g.teams.map(t=>t.score));g.teams.forEach(t=>{const k=t.name.trim().toLowerCase(),e=m.get(k)||{name:t.name,games:0,wins:0,pts:0};e.games++;e.pts+=t.score;if(t.score===best)e.wins++;m.set(k,e)})});
+ if(!m.size)return '<p class="mute">Finished games will appear here.</p>';
  return '<div class="scroll"><table><thead><tr><th>Team</th><th>Wins</th><th>Games</th><th>Points</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>b.wins-a.wins||b.pts-a.pts).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+e.wins+'</td><td>'+e.games+'</td><td>'+num(e.pts)+'</td></tr>').join('')+'</tbody></table></div>'
- +'<details><summary>Past nights</summary>'+results.map(g=>'<p>'+new Date(g.made).toLocaleDateString()+': '+g.teams.map(t=>esc(t.name)+' '+num(t.score)).join(', ')+' <button class="btn" data-a="delResult" data-id="'+esc(g.id)+'">'+(armed===g.id?'Tap again to delete':'Delete')+'</button></p>').join('')+'</details>'}
+ +'<details><summary>Past games</summary>'+shown.map(g=>'<p>'+new Date(g.made).toLocaleDateString()+': '+g.teams.map(t=>esc(t.name)+' '+num(t.score)).join(', ')+' <button class="btn" data-a="delResult" data-id="'+esc(g.id)+'">'+(armed===g.id?'Tap again to delete':'Delete')+'</button></p>').join('')+'</details>'}
 // the decks ticked for a round; an empty list means Select all
 const roundDecks=r=>{const have=new Set(CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>d.id));return (r.decks||(r.deck?[r.deck]:[])).filter(id=>have.has(id))};
 const deckLabel=(r,sel)=>!sel.length?'Select all':sel.length===1?CATS[r.cat].all().find(d=>d.id===sel[0]).name:sel.length+' decks selected';
@@ -786,15 +804,15 @@ function deckToggles(r,i){const sel=roundDecks(r),box=(id,l,on)=>'<label style="
  return '<div style="flex-basis:100%;width:100%;grid-column:1/-1"><div>Cards from</div><details data-decks="'+i+'"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px" aria-label="Decks for round '+(i+1)+'"><span data-label>'+esc(deckLabel(r,sel))+'</span><span aria-hidden="true">▾</span></summary><div style="max-height:264px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all',!sel.length)+CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>box(d.id,d.name,sel.includes(d.id))).join('')+'</div></details></div>'}
 function setup(){
  const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>';
- return '<h2>Set up game night</h2><label>Teams, one per line<textarea id="teams" data-k="teams">'+esc(S.teams.join('\n'))+'</textarea></label>'
- +'<h3>Rounds</h3>'+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b><label>Category<select data-r="'+i+'" data-k="cat">'+Object.entries(NAMES).map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>'
+ return '<h2>'+(only?'Keep score: '+NAMES[only]:'Set up game night')+'</h2><label>Teams, one per line<textarea id="teams" data-k="teams">'+esc(S.teams.join('\n'))+'</textarea></label>'
+ +'<h3>Rounds</h3>'+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b>'+(only?'':'<label>Category<select data-r="'+i+'" data-k="cat">'+Object.entries(NAMES).map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>')
   +'<label>Cards<input type="number" min="1" max="50" value="'+r.count+'" data-r="'+i+'" data-k="count"></label><label>Level<select data-r="'+i+'" data-k="level">'+[['','Any'],['Easy','Easy'],['Medium','Medium'],['Hard','Hard']].map(o=>opt(o[0],o[1],r.level)).join('')+'</select></label>'
   +deckToggles(r,i)
   +'<label>Points multiplier<input type="number" min="1" max="10" value="'+r.mult+'" data-r="'+i+'" data-k="mult"></label><button class="btn" data-a="delRound" data-i="'+i+'">Remove</button></div>').join('')
  +'<div class="row"><button class="btn" data-a="addRound">Add round</button></div>'
- +'<details><summary>Scoring</summary><p class="mute">A year loses 1 point for each year off and scores 0 at 5 or more. Cast loses 1 point for each name missed.</p>'+Object.entries(S.pts).map(([g,p])=>'<h3>'+NAMES[g]+'</h3><div class="grid">'+Object.keys(p).map(k=>'<label>'+(PTS_LABELS[k]||(k==='title'?(g==='tv'?'Show':g==='movie'?'Movie':'Title'):k[0].toUpperCase()+k.slice(1)))+'<input type="number" min="0" step="1" value="'+p[k]+'" data-pts="'+g+'.'+k+'"></label>').join('')+'</div>').join('')+'</details>'
- +'<div class="row"><button class="btn gold" data-a="start">Start game night</button><label>Plan name<input id="planName" value="Friday night"></label><button class="btn" data-a="savePlan">Save plan</button></div>'
- +(plans.length?'<h3>Saved plans</h3>'+plans.map(p=>'<div class="row"><span>'+esc(p.name)+' ('+p.rounds.length+' rounds)</span><button class="btn" data-a="loadPlan" data-id="'+esc(p.id)+'">Use</button><button class="btn" data-a="delPlan" data-id="'+esc(p.id)+'">'+(armed===p.id?'Tap again to delete':'Delete')+'</button></div>').join(''):'')
+ +'<details><summary>Scoring</summary><p class="mute">A year loses 1 point for each year off and scores 0 at 5 or more. Cast loses 1 point for each name missed.</p>'+Object.entries(S.pts).filter(([g])=>!only||g===only).map(([g,p])=>'<h3>'+NAMES[g]+'</h3><div class="grid">'+Object.keys(p).map(k=>'<label>'+(PTS_LABELS[k]||(k==='title'?(g==='tv'?'Show':g==='movie'?'Movie':'Title'):k[0].toUpperCase()+k.slice(1)))+'<input type="number" min="0" step="1" value="'+p[k]+'" data-pts="'+g+'.'+k+'"></label>').join('')+'</div>').join('')+'</details>'
+ +'<div class="row"><button class="btn gold" data-a="start">Start '+GAME+'</button><label>Plan name<input id="planName" value="'+(only?NAMES[only]+' night':'Friday night')+'"></label><button class="btn" data-a="savePlan">Save plan</button></div>'
+ +(plans.some(mine)?'<h3>Saved plans</h3>'+plans.filter(mine).map(p=>'<div class="row"><span>'+esc(p.name)+' ('+p.rounds.length+' rounds)</span><button class="btn" data-a="loadPlan" data-id="'+esc(p.id)+'">Use</button><button class="btn" data-a="delPlan" data-id="'+esc(p.id)+'">'+(armed===p.id?'Tap again to delete':'Delete')+'</button></div>').join(''):'')
  +'<h2>Leaderboard</h2>'+allTime()}
 function teamRow(g,card,n,t,shown){const f=got(t),off=shown?'':' disabled';
  const tog=(k,l)=>'<button class="btn'+(f[k]?' on':'')+'" aria-pressed="'+!!f[k]+'" data-a="award" data-t="'+t+'" data-f="'+k+'"'+off+'>'+l+'</button>';
@@ -810,24 +828,22 @@ function play(){
  const rd=S.plan[S.r],g=rd.cat,id=rd.ids[S.c],card=cardOf(g,id),key=S.r+'_'+S.c,shown=!!S.shown[key],last=S.c===rd.ids.length-1;
  let h='<p class="mute">Round '+(S.r+1)+' of '+S.plan.length+' · '+NAMES[g]+' · card '+(S.c+1)+' of '+rd.ids.length+(rd.mult>1?' · points ×'+rd.mult:'')+'</p>';
  if(!card)h+='<p>This card is no longer in the library.</p>';
- else h+='<div class="two"><div class="ticket"><div id="qr" role="img" aria-label="QR code for this clip"></div><a href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Or play it on this device</a><p>One person scans, taps play and hides the screen.</p></div>'
+ else h+='<div class="two"><div><div class="ticket"><div id="qr" role="img" aria-label="QR code for this card"></div><p>One person scans, taps play and hides the screen.</p></div>'
+  +'<div class="ctl"><button class="btn" data-a="back" aria-label="Previous card"'+(S.c?'':' disabled')+'>‹</button><a class="btn" href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a><button class="btn" data-a="fwd">'+(last?'Finish':'Next')+'</button><button class="btn" data-a="shuf">Shuffle</button><button class="btn" data-a="swap">Mark as dud</button></div></div>'
   +'<div class="ans">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
   +'<h3>Who got it?</h3>'+(shown?'':'<p class="mute">Reveal the answer to score.</p>')+S.teams.map((n,t)=>teamRow(g,card,n,t,shown)).join('');
- h+='<div class="row"><button class="btn" data-a="back"'+(S.c?'':' disabled')+'>Previous card</button><button class="btn gold" data-a="fwd">'+(last?'Finish round':'Next card')+'</button><button class="btn" data-a="swap">Dud: swap this card</button></div><h3>Standings</h3>'+board(false)
-  +'<div class="row"><button class="btn" data-a="quit">'+(armed==='quit'?'Tap again to end without saving':'End game night')+'</button></div>';
+ h+='<div class="row"><button class="btn gold" data-a="fwd">'+(last?'Finish round':'Next card')+'</button></div><h3>Standings</h3>'+board(false)
+  +'<div class="row"><button class="btn" data-a="quit">'+(armed==='quit'?'Tap again to end without saving':'End '+GAME)+'</button></div>';
  return h}
 function render(){
  if(root.host.hidden)return;
  let h;
  if(S.phase==='play')h=play();
  else if(S.phase==='break')h='<h2>Round '+(S.r+1)+' complete</h2>'+board(true)+'<div class="row"><button class="btn" data-a="reopen">Back to the last card</button><button class="btn gold" data-a="nextRound">'+(S.r===S.plan.length-1?'See final results':'Start round '+(S.r+2))+'</button></div>';
- else if(S.phase==='final'){const sc=scores(),top=Math.max(...sc.map(s=>s.total));h='<h2>'+esc(S.teams.filter((_,i)=>sc[i].total===top).join(' and '))+(sc.filter(s=>s.total===top).length>1?' tie!':' wins!')+'</h2>'+board(true)+'<div class="row"><button class="btn gold" data-a="again">New game night</button></div><h2>Leaderboard</h2>'+allTime()}
+ else if(S.phase==='final'){const sc=scores(),top=Math.max(...sc.map(s=>s.total));h='<h2>'+esc(S.teams.filter((_,i)=>sc[i].total===top).join(' and '))+(sc.filter(s=>s.total===top).length>1?' tie!':' wins!')+'</h2>'+board(true)+'<div class="row"><button class="btn gold" data-a="again">New '+GAME+'</button></div><h2>Leaderboard</h2>'+allTime()}
  else h=setup();
  app.innerHTML='<p role="status">'+esc(msg)+'</p>'+h;
  const q=$('qr');if(q){const rd=S.plan[S.r];drawQr(q,clipUrl(rd.cat,cardOf(rd.cat,rd.ids[S.c])))}}
-function drawQr(el,text){if(!window.qrcode){el.textContent='QR code could not load. Use the link below.';return}
- const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+(c+3)+','+(r+3)+'h1v1h-1z';
- el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat+':'+id)));
 function draw(rd,n,used){const C=CATS[rd.cat];let pool;
  const sel=roundDecks(rd);
@@ -838,18 +854,18 @@ function start(){
  const teams=$('teams').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
  if(!teams.length){msg='Add at least one team.';return render()}
  if(!S.rounds.length){msg='Add at least one round.';return render()}
- S.teams=teams;S.plan=[];const used=new Set(),short=[];
+ S.teams=teams;put('night:teams',teams);S.plan=[];const used=new Set(),short=[];
  for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or source.';return render()}
   ids.forEach(x=>used.add(r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
  msg=short.length?'Not enough cards for the full count: '+short.join(', ')+'.':'';
  Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},adj:teams.map(()=>0),night:Date.now()});act()}
-function finish(){S.phase='final';const sc=scores(),res={made:S.night,teams:S.teams.map((n,i)=>({name:n,score:sc[i].total}))},id='n'+S.night;
+function finish(){S.phase='final';const sc=scores(),res={made:S.night,only,teams:S.teams.map((n,i)=>({name:n,score:sc[i].total}))},id='n'+S.night;
  results=[{...res,id},...results.filter(x=>x.id!==id)];put('night:results',results);if(db)db.doc('results/'+id).set(res).catch(()=>{msg='Could not save the result to the leaderboard.';render()});act()}
 function confirmTap(k){if(armed===k){armed='';return true}armed=k;render();return false}
 const A={
- addRound(){S.rounds.push({cat:'music',count:5,level:'',deck:'',mult:1});act()},
+ addRound(){S.rounds.push({cat:only||'music',count:5,level:'',deck:'',mult:1});act()},
  delRound(d){S.rounds.splice(+d.i,1);act()},start,
- savePlan(){const id='p'+Date.now(),p={v:3,name:$('planName').value.trim()||'My plan',rounds:S.rounds,pts:S.pts,teams:S.teams};plans=[...plans,{...p,id}];put('night:plans',plans);if(db)db.doc('plans/'+id).set({json:JSON.stringify(p)}).catch(()=>{});msg='Plan saved.';render()},
+ savePlan(){const id='p'+Date.now(),p={v:3,only,name:$('planName').value.trim()||'My plan',rounds:S.rounds,pts:S.pts,teams:S.teams};plans=[...plans,{...p,id}];put('night:plans',plans);if(db)db.doc('plans/'+id).set({json:JSON.stringify(p)}).catch(()=>{});msg='Plan saved.';render()},
  loadPlan(d){const p=plans.find(x=>x.id===d.id);if(!p)return;Object.assign(S,JSON.parse(JSON.stringify({rounds:p.rounds,pts:p.v===3?p.pts:p.v===2?{...p.pts,tv:{...p.pts.tv,seasons:3}}:defPts(),teams:p.teams})));msg='Plan loaded.';act()},
  delPlan(d){if(!confirmTap(d.id))return;plans=plans.filter(x=>x.id!==d.id);put('night:plans',plans);if(db)db.doc('plans/'+d.id).delete().catch(()=>{});render()},
  delResult(d){if(!confirmTap(d.id))return;results=results.filter(x=>x.id!==d.id);put('night:results',results);if(db)db.doc('results/'+d.id).delete().catch(()=>{});render()},
@@ -858,6 +874,11 @@ const A={
  adj(d){S.adj[d.t]=(S.adj[d.t]||0)+ +d.d;act()},
  back(){if(S.c){S.c--;act()}},
  fwd(){if(S.c<S.plan[S.r].ids.length-1)S.c++;else S.phase='break';act()},
+ // mixes the cards this round has not reached yet; with none left to mix, draws a different card
+ shuf(){const rd=S.plan[S.r],open=rd.ids.map((_,k)=>k).filter(k=>k>=S.c&&!S.shown[S.r+'_'+k]&&!Object.keys(S.awards[S.r+'_'+k]||{}).length);
+  if(open.length>1){const now=rd.ids[S.c],ids=shuffle(open.map(k=>rd.ids[k]));if(ids[0]===now)ids.push(ids.shift());open.forEach((k,n)=>rd.ids[k]=ids[n]);msg='Shuffled the cards left in this round.'}
+  else if(open[0]===S.c){const src=S.rounds[S.r]||{},n=draw({cat:rd.cat,level:src.level,deck:src.deck,decks:src.decks},1,usedIds())[0];if(n){rd.ids[S.c]=n;msg='Drew a different card.'}else msg='No other cards to draw.'}
+  else msg='This card is already revealed. Go to the next one.';act()},
  swap(){const rd=S.plan[S.r],old=rd.ids[S.c],src=S.rounds[S.r]||{};if(!LIB.isDud(rd.cat,old))LIB.toggle(rd.cat,old);
   const n=draw({cat:rd.cat,level:src.level,deck:src.deck,decks:src.decks},1,usedIds())[0]||draw({cat:rd.cat},1,usedIds())[0];
   delete S.awards[S.r+'_'+S.c];delete S.shown[S.r+'_'+S.c];
@@ -878,30 +899,88 @@ app.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
  else if(d.r!==undefined){const r=S.rounds[d.r];r[d.k]=d.k==='count'?Math.min(50,Math.max(1,Math.round(+v)||1)):d.k==='mult'?Math.min(10,Math.max(1,+v||1)):v;if(d.k==='cat'){r.decks=[];delete r.deck;act()}else save()}
  else if(d.k==='teams'){S.teams=v.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);save()}});
 (async()=>{try{db=await window.claude?.use('db');if(!db)return;
- db.doc('night/current').onSnapshot(s=>{if(!s.exists)return;try{const v=JSON.parse(s.data().json);if(v.rev>S.rev){S=upgrade(v);put('night:v1',S);render()}}catch(e){}},()=>{});
+ db.doc('night/current'+(only||'')).onSnapshot(s=>{if(!s.exists)return;try{const v=JSON.parse(s.data().json);if(v.rev>S.rev){S=upgrade(v);put('night:v1'+sfx,S);render()}}catch(e){}},()=>{});
  db.collection('results').onSnapshot(q=>{results=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.made-a.made);put('night:results',results);render()},()=>{});
  db.collection('plans').onSnapshot(q=>{plans=q.docs.map(d=>{try{return {...JSON.parse(d.data().json),id:d.id}}catch(e){return null}}).filter(Boolean);put('night:plans',plans);render()},()=>{});
 }catch(e){}})();
 // don't redraw the setup form under someone who is typing in it
 LIB.on(()=>{if(!(S.phase==='setup'&&root.activeElement?.matches('input,textarea,select')))render()});
+return {render,busy:()=>S.phase!=='setup'}};
+const nights={all:makeNight('hostNight',null),music:makeNight('hostScoreMusic','music'),movie:makeNight('hostScoreMovie','movie'),tv:makeNight('hostScoreTv','tv')};
+
+/* ---------- All Trivia, just playing: every category in one shuffled stack ---------- */
+const mix=(()=>{
+const root=rootOf('hostMix','tNight'),app=root.getElementById('app');app.innerHTML='<div id="pk"></div><div id="body"></div>';
+const $=id=>root.getElementById(id),cats=Object.keys(NAMES);
+let M=Object.assign({decks:[],order:[],pos:0,rev:{}},read('mix:v1'));
+const save=()=>put('mix:v1',M),list=g=>CATS[g].all().filter(d=>d.id!=='all'),split=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+const picked=()=>M.decks.filter(k=>{const [g,id]=split(k);return CATS[g]&&list(g).some(d=>d.id===id)});
+function wanted(){const sel=new Set(picked()),out=new Set();
+ for(const g of cats){const i=CATS[g].i;if(!sel.size)LIB.pool(g,CATS[g].decks,i).forEach(x=>out.add(g+':'+x[i]));
+  else for(const d of list(g))if(sel.has(g+':'+d.id))d.songs.forEach(x=>{if(!LIB.isDud(g,x[i]))out.add(g+':'+x[i])})}
+ return out}
+function rebuild(){M.order=shuffle([...wanted()]);M.rev={};M.pos=0;save()}
+// keep the saved order, but follow changes to the library
+function sync(){const w=wanted(),cur=M.order[M.pos],keep=M.order.filter(k=>w.has(k)||k===cur&&CATS[split(k)[0]]&&LIB.everything(split(k)[0],CATS[split(k)[0]].decks).has(split(k)[1])),had=new Set(keep);
+ M.order=keep.concat(shuffle([...w].filter(k=>!had.has(k))));M.pos=Math.max(0,M.order.indexOf(cur))}
+function picker(){const sel=picked(),box=(k,l)=>'<label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none;margin:0" data-k="'+esc(k)+'"'+((k?sel.includes(k):!sel.length)?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(l)+'</span></label>';
+ $('pk').innerHTML='<details class="pick"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px"><span id="pkl"></span><span aria-hidden="true">▾</span></summary><div style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all')+cats.map(g=>'<h3 style="padding:10px 12px 0">'+NAMES[g]+'</h3>'+list(g).map(d=>box(g+':'+d.id,d.name)).join('')).join('')+'</div></details>';label()}
+function label(){const p=picked();$('pkl').textContent=!p.length?'Decks: all of them':p.length===1?NAMES[split(p[0])[0]]+': '+list(split(p[0])[0]).find(d=>d.id===split(p[0])[1]).name:p.length+' decks selected'}
+function render(){if(root.host.hidden)return;if(!M.order.length)rebuild();
+ const k=M.order[M.pos];if(!k){$('body').innerHTML='<p>No cards in these decks.</p>';return}
+ const [g,id]=split(k),card=LIB.everything(g,CATS[g].decks).get(id);if(!card){sync();if(M.order[M.pos]!==k)render();return}
+ const on=!!M.rev[k],dud=LIB.isDud(g,id);
+ $('body').innerHTML='<p class="mute" style="margin:8px 0">'+NAMES[g]+' · card '+(M.pos+1)+' of '+M.order.length+' · '+Object.keys(M.rev).length+' revealed</p>'
+ +'<div class="two"><div><div class="ticket"><div id="qr" role="img" aria-label="QR code for this card"></div><p>One person scans, taps play and hides the screen.</p></div>'
+ +'<div class="ctl"><button class="btn" data-m="prev" aria-label="Previous card">‹</button><a class="btn" href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a><button class="btn" data-m="next">Next</button><button class="btn" data-m="shuf">Shuffle</button><button class="btn" data-m="dud">'+(dud?'Undo dud':'Mark as dud')+'</button></div></div>'
+ +'<div class="ans" aria-live="polite">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>'
+ +'<div class="row" style="margin-top:14px"><button class="btn" data-m="over">Start over</button></div>';
+ drawQr($('qr'),clipUrl(g,card));save()}
+const go=d=>{M.pos=(M.pos+d+M.order.length)%M.order.length};
+const DO={prev:()=>go(-1),next:()=>go(1),over:rebuild,
+ shuf(){const seen=M.order.filter(k=>M.rev[k]),un=shuffle(M.order.filter(k=>!M.rev[k]));M.order=seen.concat(un);M.pos=un.length?seen.length:0},
+ dud(){const [g,id]=split(M.order[M.pos]);LIB.toggle(g,id)},
+ rev(){const k=M.order[M.pos];if(M.rev[k])delete M.rev[k];else{M.rev[k]=1;LIB.see(...split(k))}}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;DO[b.dataset.m]();render();root.querySelector('[data-m="'+b.dataset.m+'"]')?.focus({preventScroll:true})});
+app.addEventListener('change',e=>{const k=e.target.dataset.k;if(k===undefined)return;const was=picked();M.decks=!k?[]:e.target.checked?[...was,k]:was.filter(x=>x!==k);
+ const sel=picked();$('pk').querySelectorAll('input').forEach(c=>c.checked=c.dataset.k?sel.includes(c.dataset.k):!sel.length);label();rebuild();render()});
+root.addEventListener('click',e=>{const d=$('pk').firstChild;if(d?.open&&!d.contains(e.target))d.open=false});
+root.addEventListener('keydown',e=>{const d=$('pk').firstChild;if(e.key==='Escape'&&d?.open){d.open=false;d.querySelector('summary').focus()}});
+LIB.on(()=>{if(!$('pk').firstChild?.open)picker();if(M.order.length)sync();render()});
+picker();if(M.order.length)sync();
 return render})();
 
 /* ---------- AI deck creation and saved decks ---------- */
 const create=(()=>{
 const root=rootOf('hostCreate','tCreate'),$=id=>root.getElementById(id);
-let armed='';
+let armed='',cat='music';
 function saved(){if(root.activeElement?.matches('#saved input'))return;
- const list=LIB.list();$('saved').innerHTML=list.length?list.map(d=>'<div class="row"><span>'+NAMES[d.game]+' · '+d.ids.length+' cards</span><input aria-label="Deck name" value="'+esc(d.name)+'" data-id="'+esc(d.id)+'"><button class="btn" data-id="'+esc(d.id)+'">'+(armed===d.id?'Tap again to delete':'Delete deck')+'</button></div>').join(''):'<p class="mute">Decks you build or generate appear here. Deleting a deck keeps its cards in the library.</p>'}
+ const list=LIB.list().filter(d=>d.game===cat);$('saved').innerHTML=list.length?list.map(d=>'<div class="row"><span>'+d.ids.length+' cards</span><input aria-label="Deck name" value="'+esc(d.name)+'" data-id="'+esc(d.id)+'"><button class="btn" data-g="'+cat+'" data-deck="'+esc(d.id)+'">Open</button><button class="btn" data-id="'+esc(d.id)+'">'+(armed===d.id?'Tap again to delete':'Delete')+'</button></div>').join(''):'<p class="mute">Decks you build from the library appear here. Deleting a deck keeps its cards in the library.</p>'}
 $('saved').addEventListener('change',e=>{if(e.target.dataset.id)LIB.rename(e.target.dataset.id,e.target.value.trim()||'My deck')});
 $('saved').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(armed===b.dataset.id){armed='';LIB.remove(b.dataset.id)}else{armed=b.dataset.id;saved()}});
 LIB.on(saved);saved();
 const HOSTS={music:'hostMusic',movie:'hostMovie',tv:'hostTv'};
-$('filed').innerHTML=Object.keys(HOSTS).flatMap(g=>LOADED[g].filter(d=>d.id!=='all').map(d=>'<div class="row"><span>'+NAMES[g]+' · '+d.songs.length+' cards</span><strong>'+esc(d.name)+'</strong><button class="btn" data-g="'+g+'" data-deck="'+esc(d.id)+'">Open deck</button></div>')).join('');
-$('filed').addEventListener('click',e=>{const b=e.target.closest('button[data-deck]');if(!b)return;const g=b.dataset.g;location.hash=g;
+function filed(){$('hFile').textContent=({music:'Music',movie:'Movie',tv:'TV'})[cat]+' decks in cards.json';$('filed').innerHTML=LOADED[cat].filter(d=>d.id!=='all').map(d=>'<div class="row"><span>'+d.songs.length+' cards</span><strong>'+esc(d.name)+'</strong><button class="btn" data-g="'+cat+'" data-deck="'+esc(d.id)+'">Open</button></div>').join('')}
+root.addEventListener('click',e=>{const b=e.target.closest('button[data-deck]');if(!b)return;const g=b.dataset.g;pref.set('mode:'+g,'play');location.hash=g;
  setTimeout(()=>{const sel=document.getElementById(HOSTS[g]).shadowRoot.getElementById('deckSel');sel.value=b.dataset.deck;sel.dispatchEvent(new Event('change',{bubbles:true}))},0)});
-return saved})();
-Object.assign(games,{night:['hostNight','gNight',night],create:['hostCreate','gCreate',create]});
-route();
+return c=>{cat=c;armed='';filed();saved()}})();
+
+/* ---------- tabs ---------- */
+const PLAY={all:['hostMix',mix],music:['hostMusic',()=>music(false)],movie:['hostMovie',()=>movie(false)],tv:['hostTv',()=>tv(false)]},EDIT={music,movie,tv};
+const SCORE={all:'hostNight',music:'hostScoreMusic',movie:'hostScoreMovie',tv:'hostScoreTv'};
+const modeOf=g=>pref.get('mode:'+g)||(nights[g].busy()?'score':'play');
+const OLD={night:'all',create:'editor','music-request':'editor-music','movie-request':'editor-movie','tv-request':'editor-tv'};
+let tab='all';
+function route(){const h=location.hash.slice(1),[a,b]=(OLD[h]||h).split('-');tab=PLAY[a]||a==='editor'?a:'all';
+ const show=new Set(),press=(bar,k,v)=>document.querySelectorAll('#'+bar+' button').forEach(x=>x.setAttribute('aria-pressed',x.dataset[k]===v));let draw=[];document.body.dataset.scheme=tab;
+ document.querySelectorAll('.hub nav a').forEach(t=>t.dataset.tab===tab?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+ document.getElementById('modeBar').hidden=tab==='editor';document.getElementById('editBar').hidden=tab!=='editor';
+ if(tab==='editor'){const c=EDIT[b]?b:EDIT[pref.get('editor')]?pref.get('editor'):'music';pref.set('editor',c);press('editBar','cat',c);show.add(PLAY[c][0]).add('hostCreate');draw=[()=>EDIT[c](true),()=>create(c)]}
+ else{const m=modeOf(tab);press('modeBar','mode',m);if(m==='score'){show.add(SCORE[tab]);draw=[nights[tab].render]}else{show.add(PLAY[tab][0]);draw=[PLAY[tab][1]]}}
+ document.querySelectorAll('body>div[id^=host]').forEach(d=>d.hidden=!show.has(d.id));draw.forEach(f=>f())}
+document.getElementById('modeBar').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pref.set('mode:'+tab,b.dataset.mode);route()}});
+document.getElementById('editBar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash='editor-'+b.dataset.cat});
+addEventListener('hashchange',route);route();
 }
 })();
 </script>
