@@ -182,6 +182,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
     <h2 style="font-size:24px">Your request</h2>
     <p class="hint">Copy this and paste it into a chat in the Trivia Game project. Your settings stay saved on this device.</p>
     <pre id="rOut"></pre>
+    <div class="row" style="margin:12px 0"><button class="btn red" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" and "Anything else" only apply when you copy the request to Claude.</p>
     <div class="row"><button class="btn red" id="rCopy" type="button">Copy request</button><button class="btn" id="rReset" type="button">Reset to defaults</button><span id="rMsg"></span></div>
   </aside>
 </main>
@@ -259,7 +260,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Movies or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><pre id="rOut"></pre>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" only applies when you copy the request to Claude.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
 </main></div>
 
@@ -335,7 +336,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Shows or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><pre id="rOut"></pre>
+ <aside><h2>Your request</h2><p class="hint">Copy this and paste it into your chat with Claude to get an updated cards.json.</p><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck now</button><span id="bOut" role="status"></span></div><p class="hint">Uses the cards already in cards.json. "Who's playing" only applies when you copy the request to Claude.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></aside>
 </main></div>
 
@@ -393,7 +394,8 @@ fieldset{grid-column:1/-1;border:1.5px solid var(--line);border-radius:8px}.chk{
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:800;min-height:44px}
 </style><div class="wrap">
-<h2>Saved decks</h2><p class="mute">Saved in this browser only. To put a deck on every device, add it to cards.json.</p><div id="saved"></div>
+<h2>Decks from cards.json</h2><p class="mute">These are on every device. Open one to play it.</p><div id="filed"></div>
+<h2>Decks saved in this browser</h2><p class="mute">Saved in this browser only. To put a deck on every device, add it to cards.json.</p><div id="saved"></div>
 </div></template>
 <script>
 (async()=>{
@@ -403,11 +405,11 @@ const ID={music:/^[A-Za-z0-9]{22}$/,movie:/^[A-Za-z0-9_-]{11}$/,tv:/^[A-Za-z0-9_
 let FILE;
 try{const res=await fetch('cards.json',{cache:'no-cache'});if(!res.ok)throw new Error('the file was not found');FILE=await res.json()}
 catch(e){loadFail('Could not load cards.json: '+e.message+'. Keep it in the same folder as index.html and open the page from a web address, not from a saved file.');return}
-const LOADED={};
+const LOADED={},META={};
 for(const g of ['music','movie','tv']){const cards=new Map();
- for(const c of FILE[g]?.cards||[]){if(!c||!ID[g].test(c.id)||!c.title){console.warn('Skipped a '+g+' card without a valid id and title',c);continue}cards.set(c.id,K[g].map(k=>k==='no'?0:c[k]??(k==='singleFirst'?0:'')))}
+ for(const c of FILE[g]?.cards||[]){if(!c||!ID[g].test(c.id)||!c.title){console.warn('Skipped a '+g+' card without a valid id and title',c);continue}(META[g]||(META[g]=new Map())).set(c.id,c);cards.set(c.id,K[g].map(k=>k==='no'?0:c[k]??(k==='singleFirst'?0:'')))}
  if(!cards.size){loadFail('cards.json has no usable '+g+' cards.');return}
- const listed=(FILE[g].decks||[]).map((d,n)=>({id:'file'+n,name:String(d.name||'Deck '+(n+1)),spoilerSheet:!!d.spoilerSheet,rows:(d.ids||[]).map(x=>cards.get(x)).filter(Boolean)})).filter(d=>d.rows.length);
+ const listed=(FILE[g].decks||[]).map((d,n)=>({id:'file:'+String(d.name||'Deck '+(n+1)),name:String(d.name||'Deck '+(n+1)),spoilerSheet:!!d.spoilerSheet,rows:(d.ids||[]).map(x=>cards.get(x)).filter(Boolean)})).filter(d=>d.rows.length);
  listed.push({id:'all',name:'All cards',spoilerSheet:false,rows:[...cards.values()]});
  LOADED[g]=listed.map(({rows,...d})=>({...d,songs:rows.map((r,n)=>[n+1,...r.slice(1)])}))}
 
@@ -426,6 +428,7 @@ const LIB=(()=>{
  }catch(e){fail()}})();
  const plus=(g,all)=>[...all,{songs:extra[g]||[]}];
  return {
+  saveDeck(g,ids,name){const made=Date.now(),id=g+'_'+made;decks=[{id,game:g,made,ids,name},...decks];changed();return id},
   everything(g,all){const i=g==='music'?6:7,m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));return m},
   wasSeen:(g,id)=>seen.has(g+':'+id),list:()=>decks,
   rename(id,name){decks=decks.map(d=>d.id===id?{...d,name}:d);changed();const d=decks.find(x=>x.id===id);if(db&&d){const {id:_,...v}=d;db.doc('decks/'+id).set(v).catch(fail)}},
@@ -449,6 +452,33 @@ const LIB=(()=>{
   built(g,all,i){const m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));
    return decks.filter(d=>d.game===g).map(d=>({id:d.id,name:d.name,spoilerSheet:false,songs:d.ids.map(c=>m.get(c)).filter(Boolean).map((x,n)=>[n+1,...x.slice(1)])})).filter(d=>d.songs.length)}
  }})();
+
+// Builds a deck from cards.json using the Request tab settings.
+const listIn=t=>String(t||'').split(/\n|,/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+const hit=(c,words)=>{const hay=' '+[c.title,c.artist,c.cast,c.speaker,c.genre,c.album].join(' ').toLowerCase().replace(/[^a-z0-9&']+/g,' ')+' ';
+ return words.some(w=>hay.includes(' '+w.replace(/[^a-z0-9&']+/g,' ').trim()+' '))};
+// dims: [{of: card -> bucket key or null, w: {key: weight}}]. caps: [[card -> group or null, limit]]
+function pickDeck(cards,size,dims,caps,wanted){
+ for(const d of dims){const sum=Object.values(d.w).reduce((a,b)=>a+b,0);d.target={};for(const k in d.w)d.target[k]=sum?d.w[k]/sum*size:0;d.on=sum>0;d.have={}}
+ let pool=cards.filter(c=>dims.every(d=>{const k=d.of(c);return !d.on||k===null||d.w[k]>0}));
+ const out=[],used=caps.map(()=>({})),maxWanted=Math.ceil(size*.3);let asked=0;
+ while(out.length<size&&pool.length){let best=null,score=-1e9;
+  for(const c of pool){if(caps.some(([of,max],i)=>{const k=of(c);return k!==null&&(used[i][k]||0)>=max}))continue;
+   let v=Math.random()*.5;for(const d of dims){const k=d.of(c);if(d.on&&k!==null)v+=(d.target[k]-(d.have[k]||0))/Math.max(1,d.target[k])}
+   if(wanted(c)&&asked<maxWanted)v+=10;if(v>score){score=v;best=c}}
+  if(!best)break;
+  out.push(best);pool=pool.filter(c=>c!==best);if(wanted(best))asked++;
+  for(const d of dims){const k=d.of(best);if(k!==null)d.have[k]=(d.have[k]||0)+1}
+  caps.forEach(([of],i)=>{const k=of(best);if(k!==null)used[i][k]=(used[i][k]||0)+1})}
+ return out.sort(()=>Math.random()-.5)}
+const libraryCards=g=>[...META[g].values()].filter(c=>!LIB.isDud(g,c.id));
+const musicGenre=c=>{const t=String(c.genre||'').toLowerCase();for(const [k,re] of [['xmas',/christmas/],['disney',/disney|musical/],['country',/country(?! rock)/],['hiphop',/hip|rap/],['rnb',/r&b|soul/],['folk',/folk(?! rock)/],['elec',/electro|synth|dance|house/],['rock',/rock|punk|new wave|metal|grunge/],['pop',/pop|disco/]])if(re.test(t))return k;return 'other'};
+const movieGenre=c=>{const t=String(c.genre||'').toLowerCase();for(const [k,re] of [['Musical',/musical/],['Animation/family',/anim|family/],['Sci-fi/fantasy',/sci|fantasy/],['Action/adventure',/action|adventure/],['Thriller',/thriller|horror|crime|mystery/],['Romance',/^romance/],['Comedy',/comedy/],['Drama',/drama/]])if(re.test(t))return k;return null};
+const oldDecade=c=>{const y=+c.year;return y<1980?'Before 1980':Math.min(2020,Math.floor(y/10)*10)+'s'};
+function finishDeck(g,picked,size,name,out,after){
+ if(!picked.length){out.textContent='No cards match these settings. Loosen the rating, leave-outs or zeroed sliders, or add more cards.';return}
+ const id=LIB.saveDeck(g,picked.map(c=>c.id),String(name||'My deck').trim().slice(0,40)||'My deck');
+ out.textContent='Built '+picked.length+' cards'+(picked.length<size?' of '+size+'. The library does not have more that fit.':'.');after(id)}
 const CATS={};
 const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));return r};
 const music=(root=>{
@@ -528,7 +558,7 @@ function rRender(){const size=+R.size;$('rSizeV').textContent=size;
    'Artists the family asked for (include some, weight similar artists a bit more, don\'t let them take over):\n'+(art.length?art.map(a=>'  - '+a).join('\n'):'  (none)'),
    'Leave out:\n'+(av.length?av.map(a=>'  - '+a).join('\n'):'  (nothing)'),
    'Anything else: '+(R.more.trim()||'(nothing)'),
-   'This is a real deck, so build it sight unseen and send me only the no-titles summary.'].join('\n\n');
+   'This is a real deck, so build it sight unseen and send me only the no-titles summary. Give me an updated cards.json that keeps the old cards and includes the card details listed in the README.'].join('\n\n');
   store.set(RKEY,R)}
 function rFill(){$('rName').value=R.name;$('rSize').value=R.size;$('rPlayers').value=R.players;$('rMax').value=R.max;$('rMaxSp').value=R.maxSp;
   $('rXmas').checked=R.xmas;$('rExpl').checked=R.expl;$('rOhw').checked=R.ohw;$('rArt').value=R.art;$('rAvoid').value=R.avoid;$('rMore').value=R.more;
@@ -540,6 +570,13 @@ $('rCopy').addEventListener('click',()=>{const t=$('rOut').textContent;if(naviga
 $('rReset').addEventListener('click',()=>{R=JSON.parse(JSON.stringify(DEF));rFill();$('rMsg').textContent='Back to defaults.'});
 
 pick(DECKS[0].id);rFill();
+$('rBuild').addEventListener('click',()=>{const size=+R.size,art=listIn(R.art),av=listIn(R.avoid),g=musicGenre;
+ const cards=libraryCards('music').filter(c=>!hit(c,av)&&(R.xmas||g(c)!=='xmas')&&(R.expl||c.explicit===false)&&(R.ohw||!c.oneHit));
+ const w=list=>Object.fromEntries(list.map(x=>[x[0],+R.w[x[0]]]));
+ const picked=pickDeck(cards,size,[{of:c=>{const y=+c.year;return y<1970?'d60':'d'+String(Math.floor(y/10)*10).slice(2)},w:w(DEC)},{of:g,w:w(GEN)},{of:c=>({Easy:'easy',Medium:'med',Hard:'hard'})[c.level]||null,w:w(DIF)}],
+  [[c=>String(c.artist).toLowerCase(),+R.max],[c=>g(c)==='disney'||g(c)==='xmas'?g(c):null,+R.maxSp]],c=>art.some(a=>String(c.artist).toLowerCase().includes(a)));
+ finishDeck('music',picked,size,R.name,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#music'})});
+
 function allDecks(){return [...DECKS,...LIB.built('music',DECKS,6)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
  $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';render()}
@@ -599,9 +636,14 @@ function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('mq
   return title+':\n'+list.map(([l],i)=>{const p=Math.round(w[i]/sum*100);$('o'+box+i).textContent=p+'%';return w[i]?'  '+l+': '+p+'%':''}).filter(Boolean).join('\n')});
  $('rOut').textContent=['New movie quote deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
   'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
-  'Build it sight unseen: do not name any movies, actors or quotes in your replies.'].join('\n\n')}
+  'Build it sight unseen: do not name any movies, actors or quotes in your replies. Give me an updated cards.json that keeps the old cards and includes the card details listed in the README.'].join('\n\n')}
 $('vReq').addEventListener('input',request);
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
+$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['G','PG','PG-13','R'],max=order.indexOf($('rRating').value);
+ const cards=libraryCards('movie').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
+ const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?movieGenre:box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
+ finishDeck('movie',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#movie'})};
+
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('movie',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
@@ -663,9 +705,14 @@ function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('tv
   return title+':\n'+list.map(([l],i)=>{const p=Math.round(w[i]/sum*100);$('o'+box+i).textContent=p+'%';return w[i]?'  '+l+': '+p+'%':''}).filter(Boolean).join('\n')});
  $('rOut').textContent=['New TV deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
   'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
-  'Build it sight unseen: do not name any shows, actors or quotes in your replies.'].join('\n\n')}
+  'Build it sight unseen: do not name any shows, actors or quotes in your replies. Give me an updated cards.json that keeps the old cards and includes the card details listed in the README.'].join('\n\n')}
 $('vReq').addEventListener('input',request);
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
+$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['TV-G','TV-PG','TV-14','TV-MA'],max=order.indexOf($('rRating').value);
+ const cards=libraryCards('tv').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
+ const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?(c=>c.genre||null):box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
+ finishDeck('tv',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='#tv'})};
+
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('tv',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
@@ -730,12 +777,17 @@ function allTime(){const m=new Map();results.forEach(g=>{const best=Math.max(...
  if(!m.size)return '<p class="mute">Finished game nights will appear here.</p>';
  return '<div class="scroll"><table><thead><tr><th>Team</th><th>Wins</th><th>Games</th><th>Points</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>b.wins-a.wins||b.pts-a.pts).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+e.wins+'</td><td>'+e.games+'</td><td>'+num(e.pts)+'</td></tr>').join('')+'</tbody></table></div>'
  +'<details><summary>Past nights</summary>'+results.map(g=>'<p>'+new Date(g.made).toLocaleDateString()+': '+g.teams.map(t=>esc(t.name)+' '+num(t.score)).join(', ')+' <button class="btn" data-a="delResult" data-id="'+esc(g.id)+'">'+(armed===g.id?'Tap again to delete':'Delete')+'</button></p>').join('')+'</details>'}
+// the decks ticked for a round; an empty list means Select all
+const roundDecks=r=>{const have=new Set(CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>d.id));return (r.decks||(r.deck?[r.deck]:[])).filter(id=>have.has(id))};
+const deckLabel=(r,sel)=>!sel.length?'Select all':sel.length===1?CATS[r.cat].all().find(d=>d.id===sel[0]).name:sel.length+' decks selected';
+function deckToggles(r,i){const sel=roundDecks(r),box=(id,l,on)=>'<label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none;margin:0" data-dk="'+i+'" data-id="'+esc(id)+'"'+(on?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(l)+'</span></label>';
+ return '<div style="flex-basis:100%;width:100%;grid-column:1/-1"><div>Cards from</div><details data-decks="'+i+'"><summary class="btn" style="display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;padding:0 12px" aria-label="Decks for round '+(i+1)+'"><span data-label>'+esc(deckLabel(r,sel))+'</span><span aria-hidden="true">▾</span></summary><div style="max-height:264px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+box('','Select all',!sel.length)+CATS[r.cat].all().filter(d=>d.id!=='all').map(d=>box(d.id,d.name,sel.includes(d.id))).join('')+'</div></details></div>'}
 function setup(){
  const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>';
  return '<h2>Set up game night</h2><label>Teams, one per line<textarea id="teams" data-k="teams">'+esc(S.teams.join('\n'))+'</textarea></label>'
  +'<h3>Rounds</h3>'+S.rounds.map((r,i)=>'<div class="round"><b>Round '+(i+1)+'</b><label>Category<select data-r="'+i+'" data-k="cat">'+Object.entries(NAMES).map(([v,l])=>opt(v,l,r.cat)).join('')+'</select></label>'
   +'<label>Cards<input type="number" min="1" max="50" value="'+r.count+'" data-r="'+i+'" data-k="count"></label><label>Level<select data-r="'+i+'" data-k="level">'+[['','Any'],['Easy','Easy'],['Medium','Medium'],['Hard','Hard']].map(o=>opt(o[0],o[1],r.level)).join('')+'</select></label>'
-  +'<label>Cards from<select data-r="'+i+'" data-k="deck">'+opt('','Whole library',r.deck)+CATS[r.cat].all().map(d=>opt(d.id,d.name,r.deck)).join('')+'</select></label>'
+  +deckToggles(r,i)
   +'<label>Points multiplier<input type="number" min="1" max="10" value="'+r.mult+'" data-r="'+i+'" data-k="mult"></label><button class="btn" data-a="delRound" data-i="'+i+'">Remove</button></div>').join('')
  +'<div class="row"><button class="btn" data-a="addRound">Add round</button></div>'
  +'<details><summary>Scoring</summary><p class="mute">A year loses 1 point for each year off and scores 0 at 5 or more. Cast loses 1 point for each name missed.</p>'+Object.entries(S.pts).map(([g,p])=>'<h3>'+NAMES[g]+'</h3><div class="grid">'+Object.keys(p).map(k=>'<label>'+(PTS_LABELS[k]||(k==='title'?(g==='tv'?'Show':g==='movie'?'Movie':'Title'):k[0].toUpperCase()+k.slice(1)))+'<input type="number" min="0" step="1" value="'+p[k]+'" data-pts="'+g+'.'+k+'"></label>').join('')+'</div>').join('')+'</details>'
@@ -776,7 +828,8 @@ function drawQr(el,text){if(!window.qrcode){el.textContent='QR code could not lo
  el.innerHTML='<svg viewBox="0 0 '+(n+6)+' '+(n+6)+'" shape-rendering="crispEdges"><path d="'+p+'" fill="#111"/></svg>'}
 const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat+':'+id)));
 function draw(rd,n,used){const C=CATS[rd.cat];let pool;
- if(rd.deck){const d=C.all().find(x=>x.id===rd.deck);pool=d?d.songs.filter(x=>!LIB.isDud(rd.cat,x[C.i])):[]}else pool=LIB.pool(rd.cat,C.decks,C.i);
+ const sel=roundDecks(rd);
+ if(sel.length){const m=new Map();for(const d of C.all())if(sel.includes(d.id))for(const x of d.songs)m.set(x[C.i],x);pool=[...m.values()].filter(x=>!LIB.isDud(rd.cat,x[C.i]))}else pool=LIB.pool(rd.cat,C.decks,C.i);
  pool=pool.filter(x=>(!rd.level||x[C.lv]===rd.level)&&!used.has(rd.cat+':'+x[C.i]));
  return shuffle(pool.filter(x=>!LIB.wasSeen(rd.cat,x[C.i]))).concat(shuffle(pool.filter(x=>LIB.wasSeen(rd.cat,x[C.i])))).slice(0,n).map(x=>x[C.i])}
 function start(){
@@ -804,18 +857,23 @@ const A={
  back(){if(S.c){S.c--;act()}},
  fwd(){if(S.c<S.plan[S.r].ids.length-1)S.c++;else S.phase='break';act()},
  swap(){const rd=S.plan[S.r],old=rd.ids[S.c],src=S.rounds[S.r]||{};if(!LIB.isDud(rd.cat,old))LIB.toggle(rd.cat,old);
-  const n=draw({cat:rd.cat,level:src.level,deck:src.deck},1,usedIds())[0]||draw({cat:rd.cat},1,usedIds())[0];
+  const n=draw({cat:rd.cat,level:src.level,deck:src.deck,decks:src.decks},1,usedIds())[0]||draw({cat:rd.cat},1,usedIds())[0];
   delete S.awards[S.r+'_'+S.c];delete S.shown[S.r+'_'+S.c];
   if(n){rd.ids[S.c]=n;msg='Card swapped. The dud is out of the library.'}else msg='No spare cards to swap in. The dud is out of the library.';act()},
  reopen(){S.phase='play';act()},
  nextRound(){if(S.r===S.plan.length-1)return finish();S.r++;S.c=0;S.phase='play';msg='';act()},
  quit(){if(!confirmTap('quit'))return;S.phase='setup';msg='';act()},
  again(){S.phase='setup';msg='';act()}};
+// close an open deck list on an outside tap or Escape
+root.addEventListener('click',e=>{const own=e.target.closest('details[data-decks]');app.querySelectorAll('details[data-decks][open]').forEach(x=>{if(x!==own)x.open=false})});
+root.addEventListener('keydown',e=>{const own=e.key==='Escape'&&e.target.closest('details[data-decks]');if(own){own.open=false;own.querySelector('summary').focus()}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!['delPlan','delResult','quit'].includes(b.dataset.a))armed='';A[b.dataset.a](b.dataset)});
 app.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
- if(d.s){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(v==='')delete f[d.s];else f[d.s]=+v;act()}
+ if(d.dk!==undefined){const r=S.rounds[d.dk],was=roundDecks(r),sel=!d.id?[]:e.target.checked?[...was,d.id]:was.filter(x=>x!==d.id);r.decks=sel;delete r.deck;
+  const box=e.target.closest('details');box.querySelectorAll('input').forEach(c=>c.checked=c.dataset.id?sel.includes(c.dataset.id):!sel.length);box.querySelector('[data-label]').textContent=deckLabel(r,sel);save()}
+ else if(d.s){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(v==='')delete f[d.s];else f[d.s]=+v;act()}
  else if(d.pts){const [g,k]=d.pts.split('.');S.pts[g][k]=Math.max(0,+v||0);save()}
- else if(d.r!==undefined){const r=S.rounds[d.r];r[d.k]=d.k==='count'?Math.min(50,Math.max(1,Math.round(+v)||1)):d.k==='mult'?Math.min(10,Math.max(1,+v||1)):v;if(d.k==='cat'){r.deck='';act()}else save()}
+ else if(d.r!==undefined){const r=S.rounds[d.r];r[d.k]=d.k==='count'?Math.min(50,Math.max(1,Math.round(+v)||1)):d.k==='mult'?Math.min(10,Math.max(1,+v||1)):v;if(d.k==='cat'){r.decks=[];delete r.deck;act()}else save()}
  else if(d.k==='teams'){S.teams=v.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);save()}});
 (async()=>{try{db=await window.claude?.use('db');if(!db)return;
  db.doc('night/current').onSnapshot(s=>{if(!s.exists)return;try{const v=JSON.parse(s.data().json);if(v.rev>S.rev){S=upgrade(v);put('night:v1',S);render()}}catch(e){}},()=>{});
@@ -835,6 +893,10 @@ function saved(){if(root.activeElement?.matches('#saved input'))return;
 $('saved').addEventListener('change',e=>{if(e.target.dataset.id)LIB.rename(e.target.dataset.id,e.target.value.trim()||'My deck')});
 $('saved').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(armed===b.dataset.id){armed='';LIB.remove(b.dataset.id)}else{armed=b.dataset.id;saved()}});
 LIB.on(saved);saved();
+const HOSTS={music:'hostMusic',movie:'hostMovie',tv:'hostTv'};
+$('filed').innerHTML=Object.keys(HOSTS).flatMap(g=>LOADED[g].filter(d=>d.id!=='all').map(d=>'<div class="row"><span>'+NAMES[g]+' · '+d.songs.length+' cards</span><strong>'+esc(d.name)+'</strong><button class="btn" data-g="'+g+'" data-deck="'+esc(d.id)+'">Open deck</button></div>')).join('');
+$('filed').addEventListener('click',e=>{const b=e.target.closest('button[data-deck]');if(!b)return;const g=b.dataset.g;location.hash=g;
+ setTimeout(()=>{const sel=document.getElementById(HOSTS[g]).shadowRoot.getElementById('deckSel');sel.value=b.dataset.deck;sel.dispatchEvent(new Event('change',{bubbles:true}))},0)});
 return saved})();
 Object.assign(games,{night:['hostNight','gNight',night],create:['hostCreate','gCreate',create]});
 route();
