@@ -414,6 +414,8 @@ const LOADED={},META={};
 // a TV card may carry a Spotify track id in `spotify`, or have one as its id; every other movie or TV card plays its YouTube video id
 const CHECKS=(()=>{try{return JSON.parse(localStorage.getItem('check:v1'))||{}}catch(e){return {}}})();
 const startOf=(g,id)=>CHECKS[g+':'+id]?.s??(+META[g]?.get(id)?.start||0);
+// video game music is a music card with the game as its title and the company as its artist
+const isGame=(g,id)=>g==='music'&&META.music.get(id)?.genre==='Video game';
 const vidUrl=(g,id)=>{const t=META[g]?.get(id)?.spotify||(g==='tv'&&id);if(/^[A-Za-z0-9]{22}$/.test(t||''))return 'https://open.spotify.com/track/'+t;
  const s=startOf(g,id);return 'https://www.youtube.com/watch?v='+encodeURIComponent(id)+(s?'&t='+s+'s':'')};
 for(const g of ['music','movie','tv']){const cards=new Map();
@@ -562,10 +564,16 @@ input[type=range]{accent-color:#c93a86}input[type=checkbox]{accent-color:#7a4fd0
 .dlg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;margin-top:4px;font:400 clamp(11px,3.3vw,15px)/1.5 var(--px)}
 .dlg::after{content:"";flex:none;width:12px;height:8px;background:#ffd84a;clip-path:polygon(0 0,100% 0,50% 100%)}
 .scene,.map{display:block;width:100%;max-width:560px}.scene{margin-top:8px}.map{border:4px solid #241a3a;margin-inline:auto}
+.dash .hero{animation:dash 1.25s linear}
+@keyframes dash{0%{transform:none}8%{transform:translate(20px,-3px)}16%{transform:translate(45px,0)}30%{transform:translate(115px,-34px)}44%{transform:translate(185px,0)}58%{transform:translate(268px,-66px)}72%{transform:translate(360px,-10px)}73%{transform:translate(-60px,0)}82%{transform:translate(-36px,-4px)}91%{transform:translate(-16px,0)}96%{transform:translate(-6px,-3px)}100%{transform:none}}
+.dash .gems>g{animation:grab 1.25s calc(var(--i)*70ms) both;transform-box:fill-box;transform-origin:center}@keyframes grab{0%,18%{transform:none;opacity:1}26%{transform:translateY(-14px) scale(1.5);opacity:1}32%,70%{transform:translateY(-26px) scale(.2);opacity:0}84%{transform:scale(1.25);opacity:1}100%{transform:none;opacity:1}}
+.flip{animation:flip .55s cubic-bezier(.3,1.5,.6,1)}@keyframes flip{0%{transform:perspective(900px) rotateY(88deg) translateY(-14px)}60%{transform:perspective(900px) rotateY(-10deg)}100%{transform:none}}
+.boom{animation:boom 1.3s}@keyframes boom{0%{transform:none}4%{transform:translate(-6px,3px) rotate(-1.5deg)}8%{transform:translate(6px,-3px) rotate(1.5deg)}12%{transform:scale(1.08);opacity:1}13%,66%{transform:scale(.3);opacity:0}67%{opacity:1}84%{transform:scale(1.07);opacity:1}100%{transform:none}}
+.hit .hero{animation:hit 1.3s;transform-box:fill-box;transform-origin:center}@keyframes hit{0%,12%{transform:none}30%{transform:translate(14px,-48px) rotate(180deg)}52%{transform:translate(30px,0) rotate(360deg)}60%{transform:translate(30px,-8px) rotate(360deg)}68%{transform:translate(30px,0) rotate(360deg)}100%{transform:rotate(360deg)}}
 .gems{transition:opacity .35s .2s}.won .gems{opacity:0}
 .jump .hero{animation:jump .7s cubic-bezier(.3,0,.6,1)}@keyframes jump{45%{transform:translateY(-26px)}100%{transform:none}}
 .walk{animation:walk 1.6s steps(16) .3s both}@keyframes walk{from{transform:translate(var(--fx),var(--fy))}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.jump .hero,.walk{animation:none}.gems{transition:none}}
+@media(prefers-reduced-motion:reduce){.jump .hero,.walk,.dash .hero,.dash .gems>g,.flip,.boom,.hit .hero{animation:none}.gems{transition:none}}
 .mini{width:26px;height:26px;vertical-align:-7px;margin-right:6px;flex:none}.gem{width:14px;height:12px;margin-left:6px;vertical-align:-1px}
 /* frames */
 .no{font-size:17px!important}.no em{font-size:10px!important}
@@ -598,10 +606,30 @@ const HERO=['....a.....a.....','.....a...a......','......a.a.......','..kkkkkkkk
 const hero=(s,x,y,i=0)=>px(HERO,{a:'#5a3a8a',k:K,o:TEAM[i%8],w:'#fff',b:K,y:i%8===7?'#ff9d3b':'#ffe066',t:'#4fd0c0'},s,x,y),R=(x,y,w,h,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>';
 let ground='';for(let x=0;x<358;x+=24)ground+=R(x,76,24,24,'#b4683a')+R(x,76,24,8,'#58c24a')+R(x,76,24,3,'#a8ec6a')+R(x+3,84,6,4,'#58c24a')+R(x+15,84,6,3,'#58c24a')+R(x+5,92,6,4,'#8a4a28')+R(x+16,90,4,4,'#d48a54');
 const crate=(x,y)=>R(x,y,30,30,K)+R(x+3,y+3,24,24,'#4a7fe0')+R(x+3,y+3,24,4,'#9cc2ff')+R(x+12,y+3,6,24,'#ffd84a')+R(x+3,y+12,24,6,'#ffd84a');
-const STRIP='<g class="hero">'+hero(3,8,28)+'</g><g class="gems">'+[[92,40],[126,22],[160,14],[194,22],[228,40]].map(p=>px(GEM,GP,3,...p)).join('')+'</g>'+crate(272,46)+crate(302,46)+crate(287,16)+ground;
-const WHAT={music:'song',movie:'movie',tv:'show'},was=new WeakMap();
+const STRIP='<g class="hero">'+hero(3,8,28)+'</g><g class="gems">'+[[92,40],[126,22],[160,14],[194,22],[228,40]].map((p,i)=>'<g style="--i:'+i+'">'+px(GEM,GP,3,...p)+'</g>').join('')+'</g>'+crate(272,46)+crate(302,46)+crate(287,16)+ground;
+const WHAT={game:'game',music:'song',movie:'movie',tv:'show'},was=new WeakMap();
 const tree=(x,y)=>R(x+8,y+18,8,12,'#8a4a28')+R(x,y+6,24,15,'#2f8a3c')+R(x+4,y,16,8,'#58c24a');
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// restarts a one-off animation
+const play=(el,c,ms)=>{if(!el)return;clearTimeout(el['t'+c]);el.classList.remove(c);el.getBoundingClientRect();el.classList.add(c);el['t'+c]=setTimeout(()=>el.classList.remove(c),ms)};
+// chunky pixel explosion, drawn over the page where the card was
+let sky=null;
+function blast(r,cols){sky?.remove();const c=sky=document.createElement('canvas'),W=innerWidth,H=innerHeight,P=6,q=v=>Math.round(v/P)*P;c.width=W;c.height=H;c.className='blast';c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99';document.body.append(c);
+ const x=c.getContext('2d'),cx=r.left+r.width/2,cy=r.top+r.height/2,R0=Math.max(r.width,r.height)/2,bits=Array.from({length:150},()=>{const px=r.left+Math.random()*r.width,py=r.top+Math.random()*r.height,a=Math.atan2(py-cy,px-cx),v=160+Math.random()*520;return {x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-260,s:P*(1+Math.floor(Math.random()*4)),c:cols[Math.floor(Math.random()*cols.length)]}}),t0=performance.now();let last=t0;
+ (function step(now){const t=(now-t0)/1000,dt=Math.min(.04,Math.max(0,now-last)/1000);last=now;x.clearRect(0,0,W,H);
+  // the fireball: jagged rings of squares, white in the middle
+  if(t<.5){const k=Math.min(1,t/.16),f=t<.25?1:1-(t-.25)/.25;for(const [m,col] of [[1.25,'#241a3a'],[1.12,'#ff5a4a'],[.85,'#ff9d3b'],[.58,'#ffd84a'],[.3,'#ffffff']]){const rad=R0*m*k*f;x.fillStyle=col;for(let y=-rad;y<rad;y+=P*2){const w=Math.sqrt(rad*rad-y*y)*(1+.13*Math.sin(y*.3+m*9));x.fillRect(q(cx-w),q(cy+y),q(w*2),P*2)}}}
+  for(const b of bits){b.vy+=1150*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(t>.9&&Math.floor(t*24)%2)continue;x.fillStyle='#241a3a';x.fillRect(q(b.x)-2,q(b.y)-2,b.s+4,b.s+4);x.fillStyle=b.c;x.fillRect(q(b.x),q(b.y),b.s,b.s)}
+  if(t<1.35)requestAnimationFrame(step);else{c.remove();if(sky===c)sky=null}})(t0)}
+const FRAME='.tvset,.mv,.stage,.two .ticket',NEXT='#next,.ctl [data-m=next],[data-a=fwd]',DUD='#dud,.ctl [data-m=dud],.ctl [data-a=swap]';
 return {
+ // Next: the hero dashes for the gems and the new card flips in. Mark as dud: the card blows up. Neither holds up the game
+ juice(root){root.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||calm())return;const next=b.matches(NEXT),dud=b.matches(DUD)&&b.textContent.trim()==='Mark as dud';if(!next&&!dud)return;
+  const old=root.querySelector(FRAME),r=old?.getBoundingClientRect(),cols=!old?[]:old.matches('.tvset')?['#7a4fd0','#b89af5','#241a3a','#fff','#ffd84a']:old.matches('.mv')?['#ffd84a','#fff3b0','#fff','#c93a86','#241a3a']:['#fff','#d8d4e8','#ff6fb5','#241a3a','#4fd0c0'];
+  // wait until the click has drawn the new card
+  setTimeout(()=>{const f=root.querySelector(FRAME),v=root.querySelector('.scene');if(!f||!v)return;
+   if(next){v.classList.remove('hit');play(v,'dash',1700);play(f,'flip',600)}
+   else{v.classList.remove('dash');if(r)blast(r,cols);play(f,'boom',1350);play(v,'hit',1350);const d=root.querySelector('.dlg span');if(d){const was=d.textContent,K='Kaboom! That one was a dud!';d.textContent=K;setTimeout(()=>{if(d.textContent===K)d.textContent=was},2200)}}},0)},true)},
  // the running strip and the level box above the buttons; the hero jumps when an answer is revealed
  scene(root,g,level,on){const c=root.querySelector('.ctl');if(!c)return;let v=root.querySelector('.scene');
   if(!v){c.insertAdjacentHTML('beforebegin','<svg class="scene" viewBox="0 0 358 100" shape-rendering="crispEdges" aria-hidden="true">'+STRIP+'</svg><div class="dlg"><span></span></div>');v=root.querySelector('.scene')}
@@ -640,7 +668,7 @@ const VIEW=(()=>{let ok=false,cur=null;const blocked=new Set();
    if(!can(g,id))return;e.preventDefault();kill();const stage=document.createElement('div'),box=document.createElement('div');stage.slot='video';stage.style.cssText='width:100%;height:100%';stage.append(box);root.host.append(stage);
    const me=cur={root,g,id,redraw,stage};redraw();
    me.player=new YT.Player(box,{width:'100%',height:'100%',videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0,start:startOf(g,id)},events:{onReady(e){e.target.playVideo?.()},onError(){blocked.add(id);if(cur===me){kill();redraw()}}}})})}}})();
-const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));const c=document.createElement('style');c.textContent=COMMON;r.append(c);return r};
+const mount=(host,tpl)=>{const r=document.getElementById(host).attachShadow({mode:'open'});r.append(document.getElementById(tpl).content.cloneNode(true));const c=document.createElement('style');c.textContent=COMMON;r.append(c);FX.juice(r);return r};
 const pref={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 // Request New or Build from Library, remembered for each category
 function howToggle(root,g){const box=root.getElementById('vReq'),seg=root.getElementById('how');
@@ -659,7 +687,7 @@ howToggle(root,'music');
 /* ---------- play ---------- */
 const url=id=>'https://open.spotify.com/track/'+id;
 const decadeOf=y=>y<1970?'60s and earlier':(y<2000?String(y).slice(2,3)+'0s':String(Math.floor(y/10)*10)+'s');
-function albumLine(s){if(!s[9])return 'Released as a single';return s[10]?'Single first, then on the album <strong>'+esc(s[9])+'</strong>':'From the album <strong>'+esc(s[9])+'</strong>'}
+function albumLine(s){const v=META.music.get(s[6]);if(v?.track)return 'Track: <strong>'+esc(v.track)+'</strong>, played by '+esc(v.performer);if(!s[9])return 'Released as a single';return s[10]?'Single first, then on the album <strong>'+esc(s[9])+'</strong>':'From the album <strong>'+esc(s[9])+'</strong>'}
 let deck,st;
 const key=d=>'songdeck:v1:'+d.id;
 function load(d){const s=store.get(key(d));if(!s||!Array.isArray(s.order)||s.order.length!==d.songs.length)return {order:d.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};return s}
@@ -672,13 +700,13 @@ function drawQR(text){const el=$('qr');if(!window.qrcode){el.textContent='QR cod
 const fact=(l,v,h)=>'<div class="fact'+(h?' hid':'')+'"><b>'+l+'</b><div>'+v+'</div></div>';
 function render(){const s=song(),no=s[0],shown=!!st.rev[no];
   $('cardNo').textContent='No. '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;
-  FX.scene(root,'music',st.pos+1,shown);
+  const vg=isGame('music',s[6]),A=vg?'Game':'Song',B=vg?'Company':'Artist';FX.scene(root,vg?'game':'music',st.pos+1,shown);
   $('lbl').innerHTML='No. '+esc(no)+'<small>'+(shown?'revealed':'now playing')+'</small>';
   $('stage').classList.toggle('spinning',!shown);drawQR(url(s[6]));$('here').href=url(s[6]);
   $('dud').classList.toggle('on',!!LIB.isDud('music',s[6]));$('dud').textContent=LIB.isDud('music',s[6])?'Undo dud':'Mark as dud';
   $('ans').innerHTML=shown
-   ?'<div class="facts">'+fact('Song',esc(s[1]))+fact('Artist',esc(s[2]))+fact('Year',esc(s[3]))+'</div><div class="alb">'+albumLine(s)+'</div><div class="tags"><span>'+esc(decadeOf(s[3]))+'</span><span>'+esc(s[4])+'</span><span>'+esc(s[5])+'</span></div>'+(s[8]?'<p class="why">'+esc(s[8])+'</p>':'')+'<button class="btn" id="hide" type="button">Hide answer</button>'
-   :'<div class="facts">'+fact('Song','?',1)+fact('Artist','?',1)+fact('Year','?',1)+'</div><p class="hint">Scan the code with a phone camera to play the song in Spotify. Guess the song, artist and year, then reveal.</p><button class="btn red" id="rev" type="button">Reveal answer</button>';
+   ?'<div class="facts">'+fact(A,esc(s[1]))+fact(B,esc(s[2]))+fact('Year',esc(s[3]))+'</div><div class="alb">'+albumLine(s)+'</div><div class="tags"><span>'+esc(decadeOf(s[3]))+'</span><span>'+esc(s[4])+'</span><span>'+esc(s[5])+'</span></div>'+(s[8]?'<p class="why">'+esc(s[8])+'</p>':'')+'<button class="btn" id="hide" type="button">Hide answer</button>'
+   :'<div class="facts">'+fact(A,'?',1)+fact(B,'?',1)+fact('Year','?',1)+'</div><p class="hint">Scan the code with a phone camera to play the '+(vg?'music in Spotify. Guess the game, the company behind it and the year it came out':'song in Spotify. Guess the song, artist and year')+', then reveal.</p><button class="btn red" id="rev" type="button">Reveal answer</button>';
   const rb=$('rev');if(rb)rb.addEventListener('click',()=>setRev(true));const hb=$('hide');if(hb)hb.addEventListener('click',()=>setRev(false));
   $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' played';
   $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="chip-n'+(st.rev[n]?' done':'')+(LIB.isDud('music',deck.songs[i][6])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
@@ -890,6 +918,7 @@ return view})(mount('hostTv','tTv'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAMES={music:'Music',movie:'Movies',tv:'TV Shows'};
 // which card columns are scored, per category: [key, label, column]
+const fieldsOf=(g,id)=>isGame(g,id)?[['title','Game',1],['artist','Company',2],['year','Year',3]]:FIELDS[g];
 const FIELDS={music:[['title','Title',1],['artist','Artist',2],['year','Year',3]],
  movie:[['title','Movie',1],['year','Year',2],['speaker','Speaker',3],['cast','Lead cast',4]],
  tv:[['title','Show',1],['year','Start year',2],['seasons','Seasons',3],['cast','Main cast',4]]};
@@ -984,8 +1013,8 @@ function teamRow(g,card,n,t,shown){const f=got(t),off=shown?'':' disabled';
  const sel=(k,l,opts)=>'<label>'+l+'<select data-t="'+t+'" data-s="'+k+'"'+off+'>'+opts.map(o=>'<option value="'+o[0]+'"'+(String((k==='year'&&f[k]>5?5:f[k])??'')===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
  const year=sel('year',g==='tv'?'Start year':'Year',[['','No answer'],[0,'Exact'],[1,'1 year off'],[2,'2 years off'],[3,'3 years off'],[4,'4 years off'],[5,'5 or more years off']]);
  const cast=(l,col)=>{const c=names(card[CATS[g].cols[col]]).length;return sel('cast',l,[['','None named'],[0,'Named all'],...Array.from({length:Math.max(0,c-1)},(_,i)=>[i+1,'Missed '+(i+1)])])};
- let h=tog('title',g==='music'?'Title':g==='movie'?'Movie':'Show');
- if(g==='music')h+=tog('artist','Artist')+year;
+ let h=tog('title',g==='music'?(isGame(g,card[CATS.music.i])?'Game':'Title'):g==='movie'?'Movie':'Show');
+ if(g==='music')h+=tog('artist',isGame(g,card[CATS.music.i])?'Company':'Artist')+year;
  else if(g==='movie')h+=year+tog('speaker','Speaker')+cast('Lead actors','cast');
  else h+=year+tog('seasons','Seasons')+cast('Main cast','cast');
  return '<div class="row team"><b>'+FX.mini(t)+esc(n)+' <small>'+num(points(g,f,card,S.pts[g])*S.plan[S.r].mult)+' on this card</small></b>'+h+'<span class="adj"><button class="btn" data-a="adj" data-t="'+t+'" data-d="-1" aria-label="Take a point from '+esc(n)+'">−1</button><button class="btn" data-a="adj" data-t="'+t+'" data-d="1" aria-label="Give '+esc(n)+' a point">+1</button></span></div>'}
@@ -995,7 +1024,7 @@ function play(){
  if(!card)h+='<p>This card is no longer in the library.</p>';
  else h+='<div class="two"><div>'+qrFrame(g)+''
   +'<div class="ctl"><button class="btn" data-a="back" aria-label="Previous card"'+(S.c?'':' disabled')+'>‹</button><a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a><button class="btn" data-a="fwd">'+(last?'Finish':'Next')+'</button><button class="btn" data-a="shuf">Shuffle</button><button class="btn" data-a="swap">Mark as dud</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p></div>'
-  +'<div class="ans">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
+  +'<div class="ans">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
   +'<h3>Who got it?</h3>'+(shown?'':'<p class="mute">Reveal the answer to score.</p>')+S.teams.map((n,t)=>teamRow(g,card,n,t,shown)).join('');
  h+='<div class="row"><button class="btn gold" data-a="fwd">'+(last?'Finish round':'Next card')+'</button></div><h3>Standings</h3>'+board(false)
   +'<div class="row"><button class="btn" data-a="quit">'+(armed==='quit'?'Tap again to end without saving':'End '+GAME)+'</button></div>';
@@ -1008,7 +1037,7 @@ function render(){
  else if(S.phase==='final'){const sc=scores(),top=Math.max(...sc.map(s=>s.total));h='<h2>'+esc(S.teams.filter((_,i)=>sc[i].total===top).join(' and '))+(sc.filter(s=>s.total===top).length>1?' tie!':' wins!')+'</h2>'+FX.map(S.plan.length,S.plan.length)+board(true)+'<div class="row"><button class="btn gold" data-a="again">New '+GAME+'</button></div><h2>Leaderboard</h2>'+allTime()}
  else h=setup();
  app.innerHTML='<p role="status">'+esc(msg)+'</p>'+h;
- const q=$('qr');if(q){const [g,id]=at(S.r,S.c);if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,cardOf(g,id)));FX.scene(root,g,(S.r+1)+'-'+(S.c+1),!!S.shown[S.r+'_'+S.c])}else VIEW.leave(root)}
+ const q=$('qr');if(q){const [g,id]=at(S.r,S.c);if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,cardOf(g,id)));FX.scene(root,isGame(g,id)?'game':g,(S.r+1)+'-'+(S.c+1),!!S.shown[S.r+'_'+S.c])}else VIEW.leave(root)}
 const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat==='mix'?id:r.cat+':'+id)));
 function draw(rd,n,used){if(rd.cat==='mix')return drawMix(roundDecks(rd),rd.level,n,used);const C=CATS[rd.cat];let pool;
  const sel=roundDecks(rd);
@@ -1100,14 +1129,14 @@ const key=()=>M.plan[M.r]?.[M.c];
 function play(){const ids=M.plan[M.r],k=key(),[g,id]=splitKey(k),card=CATS[g]&&LIB.everything(g,CATS[g].decks).get(id),last=M.c===ids.length-1,on=!!M.rev[k],dud=LIB.isDud(g,id);
  let h='<p class="mute">Round '+(M.r+1)+' of '+M.plan.length+' · '+NAMES[g]+' · card '+(M.c+1)+' of '+ids.length+'</p>';
  const ctl='<div class="ctl"><button class="btn" data-m="prev" aria-label="Previous card"'+(M.c?'':' disabled')+'>‹</button>'+(card?'<a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a>':'')+'<button class="btn" data-m="next">'+(last?'Finish':'Next')+'</button><button class="btn" data-m="shuf">Shuffle</button><button class="btn" data-m="dud">'+(dud?'Undo dud':'Mark as dud')+'</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p>';
- h+=card?'<div class="two"><div>'+qrFrame(g)+ctl+'</div><div class="ans" aria-live="polite">'+FIELDS[g].map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>':'<p>This card is no longer in the library.</p>'+ctl;
+ h+=card?'<div class="two"><div>'+qrFrame(g)+ctl+'</div><div class="ans" aria-live="polite">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>':'<p>This card is no longer in the library.</p>'+ctl;
  return h+'<div class="row"><button class="btn" data-m="setup">Change setup</button></div>'}
 function render(){if(root.host.hidden)return;
  if(M.phase!=='setup'&&!M.plan[M.r])M.phase='setup';
  const p=M.phase,more=M.r<M.plan.length-1;
  app.innerHTML=(msg?'<p role="status">'+esc(msg)+'</p>':'')+(p==='play'?play():p==='setup'?setup()
   :'<h2>'+(more?'Level clear!':'You beat the game!')+'</h2><p class="mute">'+(more?'Round '+(M.r+1)+' complete. Next up: round '+(M.r+2)+', '+M.plan[M.r+1].length+' cards.':M.plan.length+(M.plan.length>1?' rounds, ':' round, ')+M.plan.reduce((a,b)=>a+b.length,0)+' cards.')+'</p>'+FX.map(M.plan.length,M.r+1,M.r)+'<div class="row"><button class="btn gold" data-m="'+(more?'nextRound':'start')+'">'+(more?'Start round '+(M.r+2):'Play again with new cards')+'</button><button class="btn" data-m="back">Back to the last card</button><button class="btn" data-m="setup">Change setup</button></div>');
- const q=$('qr');if(q){const [g,id]=splitKey(key());if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,LIB.everything(g,CATS[g].decks).get(id)));FX.scene(root,g,(M.r+1)+'-'+(M.c+1),!!M.rev[key()])}else VIEW.leave(root);save()}
+ const q=$('qr');if(q){const [g,id]=splitKey(key());if(!VIEW.paint(root,g,id))drawQr(q,clipUrl(g,LIB.everything(g,CATS[g].decks).get(id)));FX.scene(root,isGame(g,id)?'game':g,(M.r+1)+'-'+(M.c+1),!!M.rev[key()])}else VIEW.leave(root);save()}
 const DO={start,prev(){if(M.c)M.c--},next(){if(M.c<M.plan[M.r].length-1)M.c++;else M.phase='break'},back(){M.phase='play'},nextRound(){M.r++;M.c=0;M.phase='play'},setup(){M.phase='setup'},
  // mixes the cards this round has not reached yet; with none left to mix, draws a different one
  shuf(){const ids=M.plan[M.r],open=ids.map((_,k)=>k).filter(k=>k>=M.c&&!M.rev[ids[k]]);

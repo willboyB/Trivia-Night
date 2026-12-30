@@ -12,6 +12,9 @@
 ## Look
 The 90s platformer theme is all inside `index.html`: colors and letters are at the top of the file, and the pixel art is in the section named `pixel art`.
 
+## Video game music
+These are music cards with `"genre":"Video game"`. `title` is the game and `artist` is the company, so the page asks for the game and company. `track` and `performer` show after the reveal.
+
 ## Update the cards
 Upload a new `cards.json` over the old one. Reload the game after GitHub finishes publishing.
 
