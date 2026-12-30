@@ -1,48 +1,123 @@
-# Family Trivia Night (GitHub Pages version)
+# Workout
 
-## Put it online
-1. Create a public repository on GitHub.
-2. Choose Add file, then Upload files, and upload every file in this folder (unzipped), all in the same place.
-3. Open Settings, then Pages. Under "Build and deployment", pick "Deploy from a branch", branch `main`, folder `/ (root)`, and save.
-4. After a minute or two the page shows the web address of your game.
+A personal strength training and food tracking app that runs in the browser, styled like an early 2000s handheld game. You enter your stats and best lifts, and it works out your training plan, starting weights and calories, then adjusts them from what you log.
 
-## Home screen icon
-`favicon.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `manifest.json` set the site's icon. Keep them next to `index.html`. On an iPhone: Share, then Add to Home Screen. On Android: the browser menu, then Add to Home screen. A shortcut you already have keeps its old picture, so remove it and add it again.
+It is a handful of static files. There is no server, account, framework or build step to run it, and everything you log is stored on your own device.
 
-## Look
-The 90s platformer theme is all inside `index.html`: colors and letters are at the top of the file, and the pixel art is in the section named `pixel art`.
+## What it does
 
-## Update the cards
-Upload a new `cards.json` over the old one. Reload the game after GitHub finishes publishing.
+**Training**
+- Builds a 3 or 4 day week that fits a 45 or 60 minute limit, with one or two ab exercises each day.
+- Suggests a weight for every exercise and raises it once you hit your reps.
+- Adds warm-up sets you can tick off to the heavy lifts, and an optional cool-down.
+- Logs sets, weight and reps, with a rest timer and a plate calculator.
+- Swaps exercises to suit your equipment and any joints you want to go easy on.
+- Has three phases: get stronger (12 weeks), cut fat (keeps the heavy lifts, adds cardio after lifting) and maintain.
 
-## cards.json
-One section each for `music`, `movie` and `tv`:
-- `cards`: every card. `id` is the Spotify track ID (music) or YouTube video ID (movie, tv).
-- `decks`: named lists of card ids. An "All cards" deck is added automatically.
-- To remove a dud for good, delete its card line. Check commas: the last item in a list has none.
+**Food**
+- Sets daily calories, protein, carbs and fat.
+- Searches about 12,900 USDA foods offline, and branded foods or barcodes online.
+- Has a meal builder with ingredients, servings and portions.
+- Builds a day of meals from the ingredients you have, or from common foods, to fit your targets and diet.
 
-Card fields: music `id,title,artist,year,genre,level` (optional `streams,note,album,singleFirst`); movie `id,title,year,speaker,cast,genre,level`; tv `id,title,year,seasons,cast,type,level`.
+**Progress**
+- Charts estimated one-rep max and smoothed bodyweight.
+- Shows eating habits by day, week or month: calories and each macro against your target, plus calories by meal.
+- Offers a weekly check-in that adjusts calories from your real weight change.
 
-Optional on a tv theme song: `spotify` (Spotify track ID). The card then opens in Spotify instead of YouTube; remove it to go back to YouTube. `spotifyCover: true` marks tracks that are cover versions. Keep `id` as the YouTube video ID. A theme song with no YouTube video can use its Spotify track ID (22 characters) as `id` instead.
+## Run your own copy
 
-## Tabs
-- All Trivia, Music, Movies and TV Shows each have "Just play" and "Keep score".
-- Deck Editor: pick a category, then "Request New" (writes a request to paste to Claude) or "Build from Library" (makes a deck now from `cards.json`). Your decks are listed below the settings.
+1. Create a GitHub repository and upload every file listed under [Files](#files) to its top level.
+2. In the repository, open **Settings > Pages**, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
+3. After a minute or two, open the address GitHub shows, usually `https://<username>.github.io/<repository>/`.
+4. On an iPhone or iPad, open it in Safari and choose **Share > Add to Home Screen**.
+5. In the app, open **Settings** and enter your stats and lifts.
 
-## Check clips
-Deck Editor, Movies or TV Shows, then "Check clips". Watch each quote clip and keep it, set where it starts, or reject it. Choices are saved in that browser. "Copy results" makes a list to paste to Claude.
-Optional on a YouTube card: `start` (seconds). The clip then opens at that point.
+Any static host with HTTPS works too. The camera and offline mode need HTTPS or `localhost`. To try it on a computer, run this in the folder and open `http://localhost:8000`:
 
-## Build from Library
-It uses these extra details:
-- music: `explicit` (true/false), `oneHit` (true/false)
-- movie: `rating` (G, PG, PG-13, R)
-- tv: `genre` (Sitcom, Drama, Family/kids, Animation, Sci-fi/fantasy, Crime, Reality/game), `rating` (TV-G, TV-PG, TV-14, TV-MA)
+```
+python3 -m http.server
+```
 
-Include all of these on every new card. A movie or TV card with no rating is used only at the highest rating setting. The starting ratings and flags are estimates, so check any that matter.
+### Optional setup
 
-## For Claude
-Keep existing cards and decks when adding new ones. Never make up an ID: find each clip by web search. Return the full `cards.json`.
+- **Brand search key.** Brand search uses USDA's shared demo key, which runs out quickly. Get a [free key](https://fdc.nal.usda.gov/api-key-signup) and paste it into the app's Settings.
+- **Backup.** The app can save your log to a second, **private** GitHub repository. Settings walks you through making a fine-grained token limited to that one repository, with Contents set to read and write. The app refuses to back up to a public repository. You can also export and restore a file by hand.
 
-## What this version does not do
-No AI deck generation and no syncing between devices. Scores, duds, saved decks and leaderboards stay in each browser. Answers are readable by anyone who opens `cards.json`.
+**Never commit a key, token or backup file to a public repository.** Enter keys and tokens only in the app, which keeps them in that browser's storage and leaves them out of backups. Every GitHub Pages site under one username shares that storage, so only publish code you trust there.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app: styles, fonts, rules and screens, in readable JavaScript |
+| `foods.json` | The offline USDA food list, with values per 100 g |
+| `barcode.js` | ZXing, the library that reads barcodes |
+| `sw.js` | Service worker that makes the app work offline |
+| `manifest.json`, `icon.png` | Home screen name, colors and icon |
+| `README.md` | This page |
+
+## How it works
+
+`index.html` holds two parts. The part marked `ENGINE` is pure logic with no screen code: exercises, plans, progression, calories, food search and meal plans. The rest draws the screens and handles storage. To change the exercises or the weekly plan, edit the `X` and `DAYS` lists at the top of the engine.
+
+### Training rules
+
+- **Heavy lifts** are mostly 3 to 4 sets in a 3 to 8 rep range. Accessories are mostly 8 to 15 reps.
+- **Estimated max** is `weight x (1 + reps / 30)`, with reps capped at 12.
+- **First weights** come from your best sets. Accessories start from a set share of a related lift, reduced by 10%.
+- **Going up:** hit the top of the rep range on every set and the weight rises by one small step next time.
+- **Going down:** miss the bottom of the range twice in a row at the same weight and it drops 10%.
+- **Warm-ups:** the first heavy lift gets up to four lighter sets at about 0 to 85% of the working weight. A second heavy lift gets up to two, and a barbell accessory for muscles not yet used that day gets one. Other exercises get none, because the first reps of a high-rep set do that job. Warm-ups never count toward progress.
+- **Cool-down:** five minutes of easy walking, marked optional because the evidence for it is weak. On cardio days, the last few minutes of cardio do the job.
+- **Week 7** of the strength phase is a lighter week, with about 10% less weight and fewer sets.
+- **Time limit:** if a day runs long, the app trims sets, cardio and accessories until it fits.
+
+### Calorie rules
+
+- **Resting burn** uses the Mifflin-St Jeor formula, multiplied by 1.35, 1.5 or 1.7 for daily activity.
+- **Strength phase:** 200 calories above maintenance and 1.8 g of protein per kg of bodyweight.
+- **Fat loss phase:** 300 to 500 below maintenance and 2.2 g of protein per kg, with a minimum calorie floor. No cut is set for anyone under 18 or already light for their height.
+- **Fat** is 28% of calories, and carbs fill the rest.
+- **Weekly check-in** needs 5 weigh-ins across about two weeks. It compares your weight change with your food log, moves halfway toward the new estimate, and never changes maintenance by more than 200 calories at once.
+
+### Meals from your ingredients
+
+- Typed ingredients such as `500 g chicken, 6 eggs, rice` are split up and matched to the food list. Any match can be changed.
+- Each food gets a role (protein, carb, vegetable, fat or seasoning) from its nutrition per 100 g.
+- The planner tries 400 random days, sizes each protein and carb to the calorie and protein targets, and keeps the closest. It never uses more than the amount entered.
+- Foods that break your diet settings are left out by matching words in their names. **This is not an allergy check, so always read labels.**
+- If the ingredients can't reach the targets, the app says what is missing. It can also fill gaps with common foods and list what to buy.
+
+### Eating habits
+
+- **By day** shows 14 days, **by week** 12 weeks starting on Mondays, and **by month** 12 months. Arrows go back further.
+- A dashed line marks the goal on every chart. Calories above it turn orange, and a dashed outline shows how far a macro fell short.
+- Weeks and months show the average per logged day, so a missed day isn't counted as zero.
+- Today shows as a faded bar in the day view and is left out of every average until it's over.
+- Each past day is compared with the target that applied then, not the current one.
+
+### Data
+
+- Each entry is a small record in IndexedDB, `{ u: time changed, v: value }`, or `{ u, d: 1 }` once deleted.
+- Restoring or syncing merges record by record and keeps the newest one, so a phone and tablet can share a backup.
+- Weights are stored in pounds and converted for display.
+- The app contacts three outside services: USDA for brand searches and barcodes, Open Food Facts for barcodes, and GitHub if you turn on backup. Your host serves everything else.
+
+## Recreate it from scratch
+
+1. Write the training and calorie rules above as plain functions and test them without any screens.
+2. Download the Foundation, FNDDS and SR Legacy JSON files from [FoodData Central](https://fdc.nal.usda.gov/download-datasets). Reduce each food to its ID, name, calories, protein, carbs, fat, fiber and common portions, and save them as one JSON file.
+3. Build five screens on top: Today, Workout, Food, Progress and Settings.
+4. Store entries as timestamped records, so backup and merging stay simple.
+5. Add the service worker and manifest last, once the app works online.
+
+## Credits
+
+- Food data: [USDA FoodData Central](https://fdc.nal.usda.gov/) (public domain) and [Open Food Facts](https://world.openfoodfacts.org/) (Open Database License)
+- Warm-up and cool-down advice: [Iversen et al., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772), [Van Hooren and Peake, 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5999142/) and the [American Heart Association](https://www.heart.org/healthy-living/fitness/fitness-basics/warm-up-cool-down)
+- Barcode reading: [ZXing for JS](https://github.com/zxing-js/library)
+- Fonts: [Jersey 10](https://github.com/scfried/soft-type-jersey) and [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) (SIL Open Font License 1.1)
+- The kettlebell character and icon are original pixel art.
+
+Built with Claude. This app gives general guidance, not medical advice.
