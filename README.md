@@ -9,6 +9,9 @@
 ## Home screen icon
 `favicon.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `manifest.json` set the site's icon. Keep them next to `index.html`. On an iPhone: Share, then Add to Home Screen. On Android: the browser menu, then Add to Home screen. A shortcut you already have keeps its old picture, so remove it and add it again.
 
+## Look
+The 90s platformer theme is all inside `index.html`: colors and letters are at the top of the file, and the pixel art is in the section named `pixel art`.
+
 ## Update the cards
 Upload a new `cards.json` over the old one. Reload the game after GitHub finishes publishing.
 
