@@ -32,6 +32,10 @@ Optional on a tv theme song: `spotify` (Spotify track ID). The card then opens i
 - All Trivia, Music, Movies and TV Shows each have "Just play" and "Keep score".
 - Deck Editor: pick a category, then "Request New" (writes a request to paste to Claude) or "Build from Library" (makes a deck now from `cards.json`). Your decks are listed below the settings.
 
+## Player groups and played cards
+"Playing: ..." under the tabs opens the groups. A card is marked as played for every ticked group when its answer is revealed. "Skip played cards" leaves those cards out of the Just play decks, All Trivia, Keep score and Build from Library. Build from Library can also make one deck from every unplayed card. Lists are saved in that browser only (localStorage `groups:v1`).
+A share code looks like `FTN1~name~` followed by 5 letters per played card. Each 5 letters is a hash of `music:ID`, `movie:ID` or `tv:ID`. To decode it, run the `mini` function in index.html on every card in cards.json and match.
+
 ## Check clips
 Deck Editor, Movies or TV Shows, then "Check clips". Watch each quote clip and keep it, set where it starts, or reject it. Choices are saved in that browser. "Copy results" makes a list to paste to Claude.
 Optional on a YouTube card: `start` (seconds). The clip then opens at that point.

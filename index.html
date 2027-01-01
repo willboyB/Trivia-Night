@@ -32,8 +32,21 @@ body{--t-bg:transparent;--t-panel:#fff;--t-tix:#7a4fd0;--t-ink:#241a3a;--t-mute:
 [slot=video] iframe{display:block;width:100%;height:100%;border:0}
 #checkGo{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;border:4px solid #241a3a;background:#4fd0c0;box-shadow:var(--bevel);color:inherit;font:400 14px var(--px);cursor:pointer}
 :focus-visible{outline:3px solid #c93a86;outline-offset:-3px}
+#whoGo{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;max-width:520px;margin:0 auto;min-height:44px;padding:4px 12px;border:4px solid #241a3a;background:#fff;color:inherit;font:600 15px/1.3 var(--read);text-align:left;cursor:pointer}
+#whoGo span:first-child{min-width:0;overflow-wrap:anywhere}#whoGo span:last-child{flex:none;font:400 12px var(--px);background:#4fd0c0;border:2px solid #241a3a;padding:3px 7px}
+#who{box-sizing:border-box;width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:16px;border:5px solid #241a3a;background:#fff;color:#241a3a}
+#who::backdrop{background:#1a1040b0}#who *{box-sizing:border-box}
+#who h2{margin:0 0 6px;font:400 20px/1.2 var(--px)}#who h3{margin:20px 0 6px;font:400 15px/1.2 var(--px)}#who p{margin:0 0 8px}
+#who .gr{border:3px solid #241a3a;margin-bottom:8px}#who .gr.on{background:#fff3b0}
+#who label.ck{display:flex;align-items:center;gap:10px;min-height:48px;flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}#who input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:#c93a86}
+#who .top,#who .fl{display:flex;align-items:center;gap:8px}#who .top{padding:0 8px 0 12px}#who .fl{flex-wrap:wrap}#who .more{padding:0 12px 12px}
+#who small{display:block;font-size:14px;color:#33285a}
+#who .b{min-height:44px;padding:4px 12px;border:3px solid #241a3a;background:#fff;box-shadow:var(--bevel);color:inherit;font:400 13px var(--px);cursor:pointer}#who .b.y{background:#ffd84a}
+#who input:not([type=checkbox]),#who select,#who textarea{width:100%;min-width:0;min-height:44px;padding:6px 10px;border:3px solid #241a3a;border-radius:0;background:#fff;color:inherit;font:16px var(--read)}#who .fl>input{flex:1 1 140px}
+#who [role=status]{min-height:24px;font-weight:600}
 </style>
 <header class="hub"><h1>Family Trivia Night</h1><nav aria-label="Sections"><a href="#all" data-tab="all">All Trivia</a><a href="#music" data-tab="music">Music</a><a href="#movie" data-tab="movie">Movies</a><a href="#tv" data-tab="tv">TV Shows</a><a href="#editor" data-tab="editor">Deck Editor</a></nav></header>
+<div class="sub"><button type="button" id="whoGo" aria-haspopup="dialog"></button></div><dialog id="who" aria-label="Who's playing"></dialog>
 <div class="sub" id="modeBar" hidden><div class="seg" role="group" aria-label="How to play"><button type="button" data-mode="play">Just play</button><button type="button" data-mode="score">Keep score</button></div></div>
 <div class="sub" id="editBar" hidden><div class="seg" role="group" aria-label="Kind of deck"><button type="button" data-cat="music">Music</button><button type="button" data-cat="movie">Movies</button><button type="button" data-cat="tv">TV Shows</button></div></div>
 <div class="sub" id="checkBar" hidden><button type="button" id="checkGo">Check clips</button></div>
@@ -129,7 +142,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;w
 <section class="band wrap strip">
   <h2>Cards</h2>
   <div class="nums" id="nums"></div>
-  <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg"></span></div>
+  <div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="pl" type="button"></button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg"></span></div>
 </section>
 <section class="band wrap sheet" id="sheetBand">
   <details><summary>Deck sheet (spoilers)</summary>
@@ -193,6 +206,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
     <p class="hint">Copy this and paste it into a chat in the Trivia project. Your settings stay saved on this device.</p>
     <pre id="rOut"></pre></div>
     <div class="row only-lib" style="margin:12px 0"><button class="btn red" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div>
+    <div class="only-lib" style="margin:0 0 16px"><p class="hint" id="rLeft" style="margin:0 0 8px"></p><button class="btn" id="rAll" type="button"></button></div>
     <div class="row"><button class="btn red only-new" id="rCopy" type="button">Copy request</button><button class="btn" id="rReset" type="button">Reset to defaults</button><span id="rMsg"></span></div>
   </aside>
 </main>
@@ -253,7 +267,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
  <section class="ans" id="ans" aria-live="polite"></section>
 </main>
 <section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div>
-<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
+<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="pl" type="button"></button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
 <section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Movie</th><th>Year</th><th>Says it</th><th>Leads</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
 </div>
 
@@ -267,7 +281,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Movies or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div></div>
+ <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div><p class="hint" id="rLeft" style="margin:0 0 8px"></p><button class="btn" id="rAll" type="button"></button></div>
  <div class="only-new"><h2>Your request</h2><p class="hint">Copy this and paste it into a chat in the Trivia project to get an updated cards.json.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></div></aside>
 </main></div>
@@ -326,7 +340,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
  <section class="ans" id="ans" aria-live="polite"></section>
 </main>
 <section class="wrap"><h2>Cards</h2><div class="nums" id="nums"></div>
-<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
+<div class="row"><button class="btn" id="copyDuds" type="button">Copy dud numbers</button><button class="btn" id="pl" type="button"></button><button class="btn" id="reset" type="button">Start this deck over</button><span id="msg" class="hint"></span></div></section>
 <section class="wrap" id="sheetBand"><details><summary>Deck sheet (spoilers)</summary><div class="scroll"><table><thead><tr><th>No.</th><th>Show</th><th>Started</th><th>Seasons</th><th>Main cast</th><th>Level</th></tr></thead><tbody id="sheet"></tbody></table></div></details></section>
 </div>
 
@@ -340,7 +354,7 @@ pre{white-space:pre-wrap;font:14px/1.5 Archivo,sans-serif;background:var(--panel
   <div class="fld"><label for="rLike">Shows or actors to include</label><textarea id="rLike"></textarea></div>
   <div class="fld"><label for="rAvoid">Leave out</label><textarea id="rAvoid"></textarea></div>
  </div>
- <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div></div>
+ <aside><div class="only-lib"><div class="row" style="margin:12px 0"><button class="btn gold" id="rBuild" type="button">Build this deck</button><span id="bOut" role="status"></span></div><p class="hint" id="rLeft" style="margin:0 0 8px"></p><button class="btn" id="rAll" type="button"></button></div>
  <div class="only-new"><h2>Your request</h2><p class="hint">Copy this and paste it into a chat in the Trivia project to get an updated cards.json.</p><pre id="rOut"></pre>
  <div class="row"><button class="btn gold" id="rCopy" type="button">Copy request</button><span id="rMsg" class="hint"></span></div></div></aside>
 </main></div>
@@ -442,7 +456,7 @@ const LIB=(()=>{
  return {
   saveDeck(g,ids,name){const made=Date.now(),id=g+'_'+made;decks=[{id,game:g,made,ids,name},...decks];changed();return id},
   everything(g,all){const i=g==='music'?6:7,m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));return m},
-  wasSeen:(g,id)=>seen.has(g+':'+id),list:()=>decks,
+  wasSeen:(g,id)=>GR.has(g,id),list:()=>decks,
   rename(id,name){decks=decks.map(d=>d.id===id?{...d,name}:d);changed();const d=decks.find(x=>x.id===id);if(db&&d){const {id:_,...v}=d;db.doc('decks/'+id).set(v).catch(fail)}},
   remove(id){decks=decks.filter(d=>d.id!==id);changed();if(db)db.doc('decks/'+id).delete().catch(fail)},
   async add(g,rows,i,name){const made=Date.now(),id=g+'_'+made,d={game:g,made,name,ids:rows.map(r=>r[i])};
@@ -452,7 +466,7 @@ const LIB=(()=>{
   isDud:(g,clip)=>duds.has(g+':'+clip),
   toggle(g,clip){const k=g+':'+clip,was=duds.has(k);if(was)duds.delete(k);else duds.add(k);changed();
    if(db){const r=db.doc('duds/'+g+'_'+clip);(was?r.delete():r.set({game:g,clip})).catch(fail)}},
-  see(g,clip){seen.add(g+':'+clip);save()},
+  see(g,clip){seen.add(g+':'+clip);save();GR.mark([g+':'+clip],true)},
   pool(g,all,i){const m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>{if(!m.has(x[i])&&!duds.has(g+':'+x[i]))m.set(x[i],x)}));return [...m.values()]},
   build(g,all,i,lv,size,level){
    const mix=a=>{for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]]}return a};
@@ -464,6 +478,61 @@ const LIB=(()=>{
   built(g,all,i){const m=new Map();plus(g,all).forEach(d=>d.songs.forEach(x=>m.set(x[i],x)));
    return decks.filter(d=>d.game===g).map(d=>({id:d.id,name:d.name,spoilerSheet:false,songs:d.ids.map(c=>m.get(c)).filter(Boolean).map((x,n)=>[n+1,...x.slice(1)])})).filter(d=>d.songs.length)}
  }})();
+
+// PLAYER GROUPS: who is playing, and the cards each group has already played. Saved on this device only (localStorage groups:v1).
+// list: [{id,name,played:['music:ID',...]}], on: ids of the groups playing now, skip: leave out played cards, title: leave out the whole movie or show
+const GR=(()=>{
+ const KEY='groups:v1',get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+ let st,sets,all,titles;
+ const nameOf=k=>{const n=k.indexOf(':'),g=k.slice(0,n);return g==='music'?null:g+':'+String(META[g]?.get(k.slice(n+1))?.title||k).toLowerCase()};
+ const index=()=>{all=new Set();titles=new Set();for(const id of st.on)for(const k of sets.get(id)||[])put(k)};
+ const put=k=>{all.add(k);const t=nameOf(k);if(t)titles.add(t)};
+ // the first group starts with the cards this browser had already shown
+ const load=()=>{const v=get(KEY);st=v&&Array.isArray(v.list)?{skip:true,title:false,...v}:{list:[{id:'g0',name:'My group',played:get('lib:v1')?.seen||[]}],on:['g0'],skip:true,title:false};
+  sets=new Map(st.list.map(x=>[x.id,new Set(x.played||[])]));st.on=(st.on||[]).filter(x=>sets.has(x));index()};
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...st,list:st.list.map(x=>({...x,played:[...sets.get(x.id)]}))}));return true}catch(e){return false}};
+ const changed=()=>{const ok=save();index();api.paint();LIB.poke();return ok};
+ // five letters per card (30 bits), so a list of hundreds still fits in a message
+ const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+ const mini=k=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<k.length;i++){const c=k.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);let o='';for(let i=0;i<5;i++)o+=AB[a>>>(i*6)&63];return o};
+ const api={
+  get groups(){return st.list},get skipping(){return st.skip},get byTitle(){return st.title},
+  isOn:id=>st.on.includes(id),size:id=>sets.get(id).size,active:()=>st.on.length>0,
+  names(){const n=st.list.filter(x=>st.on.includes(x.id)).map(x=>x.name);return n.length>2?n.length+' groups':n.join(' and ')},
+  // progress in a deck is kept separately for each set of players
+  tag:()=>!st.on.length||st.on.join()==='g0'?'':':'+[...st.on].sort().join('+'),
+  has:(g,id)=>all.has(g+':'+id),
+  old(g,id){const k=g+':'+id;return all.has(k)||st.title&&titles.has(nameOf(k))},
+  skip(g,id){return st.skip&&this.old(g,id)},
+  mark(keys,on,loud){for(const id of st.on)for(const k of keys)on?sets.get(id).add(k):sets.get(id).delete(k);if(loud)return changed();if(on)keys.forEach(put);else index();save();this.paint()},
+  toggle(id){st.on=st.on.includes(id)?st.on.filter(x=>x!==id):[...st.on,id];changed()},
+  set(k,v){st[k]=v;changed()},
+  add(name,keys=[]){const id='g'+Date.now().toString(36)+st.list.length;st.list.push({id,name});sets.set(id,new Set(keys));st.on=[id];changed();return id},
+  rename(id,name){st.list.find(x=>x.id===id).name=name;changed()},
+  clear(id){sets.get(id).clear();changed()},
+  remove(id){st.list=st.list.filter(x=>x.id!==id);st.on=st.on.filter(x=>x!==id);sets.delete(id);changed()},
+  code(id){return 'FTN1~'+encodeURIComponent(st.list.find(x=>x.id===id).name).replace(/~/g,'-')+'~'+[...sets.get(id)].map(mini).join('')},
+  // adds a pasted list to the group with the same name, or makes that group
+  paste(text){const m=String(text).replace(/\s+/g,'').match(/FTN1~([^~]*)~([\w-]*)/);if(!m||m[2].length%5)return null;let name;try{name=decodeURIComponent(m[1]).slice(0,30)}catch(e){return null}name=name||'Shared group';
+   const by=new Map();for(const g in META)for(const id of META[g].keys())by.set(mini(g+':'+id),g+':'+id);
+   const codes=m[2].match(/.{5}/g)||[],keys=codes.map(c=>by.get(c)).filter(Boolean),same=st.list.find(x=>x.name.toLowerCase()===name.toLowerCase());
+   if(same){keys.forEach(k=>sets.get(same.id).add(k));st.on=[same.id];changed()}else this.add(name,keys);return {name,n:keys.length,lost:codes.length-keys.length}},
+  // for the Just play decks: the next card this group has not played. Cards already opened in this deck can still be looked back at
+  step(s,deck,i,g,d){const n=deck.songs.length;for(let k=1;k<=n;k++){const p=((s.pos+d*k)%n+n)%n,x=deck.songs[s.order[p]];if(s.rev[x[0]]||!this.skip(g,x[i]))return p}return ((s.pos+d)%n+n)%n},
+  settle(s,deck,i,g){const x=deck.songs[s.order[s.pos]];if(!s.rev[x[0]]&&this.skip(g,x[i])){const n=deck.songs.length;for(let k=1;k<n;k++){const p=(s.pos+k)%n,y=deck.songs[s.order[p]];if(!s.rev[y[0]]&&!this.skip(g,y[i])){s.pos=p;break}}}return s},
+  left(deck,i,g){if(!st.on.length)return '';const n=deck.songs.filter(x=>!this.old(g,x[i])).length;return n?' · '+n+' new to '+this.names():' · '+this.names()+(st.on.length>1?' have':' has')+' played this whole deck'},
+  button(b,g,id){b.hidden=!st.on.length;b.textContent=this.has(g,id)?'Mark card as not played':'Mark card as played'},
+  flip(g,id){this.mark([g+':'+id],!this.has(g,id),true)},
+  fresh(g,cards){return cards.filter(c=>!this.skip(g,c.id))},
+  // Build from Library: what is left, and one deck made of all of it
+  offer(root,g,cards){const b=root.getElementById('rAll'),p=root.getElementById('rLeft'),on=st.on.length,all=libraryCards(g).filter(c=>!this.old(g,c.id)).length,n=cards.filter(c=>!this.old(g,c.id)).length,cut=all-n;
+   b.disabled=!n;b.textContent=on?'Use all '+n.toLocaleString()+' unplayed cards':'Use all '+n.toLocaleString()+' cards';
+   p.textContent=(on?(st.skip?'Build this deck leaves out cards '+this.names()+' played. ':'Skipping played cards is off, so Build this deck can repeat cards. '):'No group is picked, so nothing is left out as played. ')+'The button below ignores the size and sliders and uses everything left.'+(cut?' Your rating and leave-out settings hold back '+cut.toLocaleString()+' more.':'')},
+  every(g,cards,after){const ids=cards.filter(c=>!this.old(g,c.id)).map(c=>c.id);if(!ids.length)return;for(let n=ids.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[ids[n],ids[j]]=[ids[j],ids[n]]}
+   pref.set('mode:'+g,'play');after(LIB.saveDeck(g,ids,st.on.length?('New to '+this.names()).slice(0,40):'Everything'))},
+  paint(){}};
+ load();addEventListener('storage',e=>{if(e.key===KEY){load();api.paint();LIB.poke()}});
+ return api})();
 
 // Builds a deck from cards.json using the Request tab settings.
 const listIn=t=>String(t||'').split(/\n|,/).map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -488,9 +557,9 @@ const musicGenre=c=>{const t=String(c.genre||'').toLowerCase();for(const [k,re] 
 const movieGenre=c=>{const t=String(c.genre||'').toLowerCase();for(const [k,re] of [['Musical',/musical/],['Animation/family',/anim|family/],['Sci-fi/fantasy',/sci|fantasy/],['Action/adventure',/action|adventure/],['Thriller',/thriller|horror|crime|mystery/],['Romance',/^romance/],['Comedy',/comedy/],['Drama',/drama/]])if(re.test(t))return k;return null};
 const oldDecade=c=>{const y=+c.year;return y<1980?'Before 1980':Math.min(2020,Math.floor(y/10)*10)+'s'};
 function finishDeck(g,picked,size,name,out,after){
- if(!picked.length){out.textContent='No cards match these settings. Loosen the rating, leave-outs or zeroed sliders, or add more cards.';return}
+ if(!picked.length){out.textContent='No cards match these settings. Loosen the rating, leave-outs or zeroed sliders, or change who is playing.';return}
  const id=LIB.saveDeck(g,picked.map(c=>c.id),String(name||'My deck').trim().slice(0,40)||'My deck');
- out.textContent='Built '+picked.length+' cards'+(picked.length<size?' of '+size+'. The library does not have more that fit.':'.');pref.set('mode:'+g,'play');after(id)}
+ out.textContent='Built '+picked.length+' cards'+(picked.length<size?' of '+size+'. The library does not have more that fit'+(GR.active()&&GR.skipping?' and are new to '+GR.names():'')+'.':'.');pref.set('mode:'+g,'play');after(id)}
 const CATS={};
 const COMMON=`.ctl{display:flex;gap:6px;margin-top:14px;max-width:560px}
 .ctl .btn{flex:1 1 auto;min-width:0;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;font-size:clamp(12px,3.6vw,16px);white-space:nowrap;text-decoration:none;color:inherit}
@@ -502,6 +571,7 @@ const COMMON=`.ctl{display:flex;gap:6px;margin-top:14px;max-width:560px}
 .how .hint{text-align:center;margin-top:8px}
 [data-how=lib] .only-new,[data-how=new] .only-lib{display:none!important}
 .pick summary::-webkit-details-marker{display:none}
+.chip-n.old,.n.old{opacity:.4}[hidden]{display:none!important}
 @media(max-width:760px){#deckSel{flex:1 0 100%;width:100%}}
 :host{--bg:var(--t-bg);--ink:var(--t-ink);--mute:var(--t-mute);--line:var(--t-line);--panel:var(--t-panel);--gold:var(--t-pri);--red:var(--t-pri);--redink:var(--t-pri);--goldink:var(--t-pri);--velvet:var(--t-tix)}
 .btn.red,.btn.gold,.btn.on{color:var(--t-on)}
@@ -682,14 +752,14 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-function view(req){$('vPlay').hidden=req;$('vReq').hidden=!req}
+function view(req){$('vPlay').hidden=req;$('vReq').hidden=!req;if(req)GR.offer(root,'music',eligible())}
 howToggle(root,'music');
 /* ---------- play ---------- */
 const url=id=>'https://open.spotify.com/track/'+id;
 const decadeOf=y=>y<1970?'60s and earlier':(y<2000?String(y).slice(2,3)+'0s':String(Math.floor(y/10)*10)+'s');
 function albumLine(s){const v=META.music.get(s[6]);if(v?.track)return 'Track: <strong>'+esc(v.track)+'</strong>, played by '+esc(v.performer);if(!s[9])return 'Released as a single';return s[10]?'Single first, then on the album <strong>'+esc(s[9])+'</strong>':'From the album <strong>'+esc(s[9])+'</strong>'}
 let deck,st;
-const key=d=>'songdeck:v1:'+d.id;
+const key=d=>'songdeck:v1:'+d.id+GR.tag();let who=GR.tag();
 function load(d){const s=store.get(key(d));if(!s||!Array.isArray(s.order)||s.order.length!==d.songs.length)return {order:d.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};return s}
 const save=()=>store.set(key(deck),st);
 const song=()=>deck.songs[st.order[st.pos]];
@@ -708,21 +778,22 @@ function render(){const s=song(),no=s[0],shown=!!st.rev[no];
    ?'<div class="facts">'+fact(A,esc(s[1]))+fact(B,esc(s[2]))+fact('Year',esc(s[3]))+'</div><div class="alb">'+albumLine(s)+'</div><div class="tags"><span>'+esc(decadeOf(s[3]))+'</span><span>'+esc(s[4])+'</span><span>'+esc(s[5])+'</span></div>'+(s[8]?'<p class="why">'+esc(s[8])+'</p>':'')+'<button class="btn" id="hide" type="button">Hide answer</button>'
    :'<div class="facts">'+fact(A,'?',1)+fact(B,'?',1)+fact('Year','?',1)+'</div><p class="hint">Scan the code with a phone camera to play the '+(vg?'music in Spotify. Guess the game, the company behind it and the year it came out':'song in Spotify. Guess the song, artist and year')+', then reveal.</p><button class="btn red" id="rev" type="button">Reveal answer</button>';
   const rb=$('rev');if(rb)rb.addEventListener('click',()=>setRev(true));const hb=$('hide');if(hb)hb.addEventListener('click',()=>setRev(false));
-  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' played';
-  $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="chip-n'+(st.rev[n]?' done':'')+(LIB.isDud('music',deck.songs[i][6])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed'+GR.left(deck,6,'music');GR.button($('pl'),'music',s[6]);
+  $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="chip-n'+(st.rev[n]?' done':'')+(LIB.isDud('music',deck.songs[i][6])?' dud':'')+(!st.rev[n]&&GR.skip('music',deck.songs[i][6])?' old':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
   save()}
 function setRev(on){const n=song()[0];if(on){st.rev[n]=true;LIB.see('music',song()[6])}else delete st.rev[n];render();const b=$(on?'hide':'rev');if(b)b.focus()}
-function go(d){st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()}
+function go(d){st.pos=GR.step(st,deck,6,'music',d);render()}
 function sheet(){$('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr><td class="n">'+esc(s[0])+'</td><td>'+esc(s[1])+'</td><td>'+esc(s[2])+'</td><td class="n">'+esc(s[3])+'</td><td>'+(s[9]?esc(s[9])+(s[10]?' (single first)':''):'Single')+'</td><td>'+esc(s[4])+'</td><td>'+esc(s[5])+'</td><td class="n">'+esc(s[7]||'n/a')+'</td><td>'+esc(s[8])+'</td></tr>').join('')}
-function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];st=load(deck);sheet();render()}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];st=GR.settle(load(deck),deck,6,'music');sheet();render()}
 $('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');
 $('deckSel').addEventListener('change',e=>pick(e.target.value));
 $('next').addEventListener('click',()=>go(1));$('prev').addEventListener('click',()=>go(-1));
 $('shuf').addEventListener('click',()=>{const a=st.order.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  const dn=a.filter(i=>st.rev[deck.songs[i][0]]),un=a.filter(i=>!st.rev[deck.songs[i][0]]);st.order=dn.concat(un);st.pos=un.length?dn.length:0;render()});
+  const dn=a.filter(i=>st.rev[deck.songs[i][0]]),un=a.filter(i=>!st.rev[deck.songs[i][0]]);st.order=dn.concat(un);st.pos=un.length?dn.length:0;GR.settle(st,deck,6,'music');render()});
+$('pl').addEventListener('click',()=>GR.flip('music',song()[6]));
 $('dud').addEventListener('click',()=>LIB.toggle('music',song()[6]));
 $('nums').addEventListener('click',e=>{const b=e.target.closest('.chip-n');if(b){st.pos=+b.dataset.k;render()}});
-$('reset').addEventListener('click',()=>{st={order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}};render();$('msg').textContent='Deck reset.'});
+$('reset').addEventListener('click',()=>{st=GR.settle({order:deck.songs.map((_,i)=>i),pos:0,rev:{},dud:{}},deck,6,'music');render();$('msg').textContent='Deck reset. Played marks are kept.'});
 $('copyDuds').addEventListener('click',()=>{const d=deck.songs.filter(x=>LIB.isDud('music',x[6])).map(x=>x[0]);const t=deck.name+' duds: '+(d.length?d.join(', '):'none');
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('msg').textContent='Copied: '+t},()=>{$('msg').textContent=t});else $('msg').textContent=t});
 document.addEventListener('keydown',e=>{if(root.host.hidden||$('vPlay').hidden||e.composedPath()[0].closest?.('button,select,input,textarea,summary,a'))return;
@@ -759,13 +830,14 @@ function rFill(){$('rName').value=R.name;$('rSize').value=R.size;$('rPlayers').v
   root.querySelectorAll('input[data-k]').forEach(i=>i.value=R.w[i.dataset.k]);rRender()}
 $('vReq').addEventListener('input',e=>{const t=e.target;if(t.dataset.k)R.w[t.dataset.k]=+t.value;
   else{const m={rName:'name',rSize:'size',rPlayers:'players',rMax:'max',rMaxSp:'maxSp',rArt:'art',rAvoid:'avoid',rMore:'more',rXmas:'xmas',rExpl:'expl',rOhw:'ohw'}[t.id];if(m)R[m]=t.type==='checkbox'?t.checked:t.value}
-  rRender()});
+  rRender();GR.offer(root,'music',eligible())});
 $('rCopy').addEventListener('click',()=>{const t=$('rOut').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('rMsg').textContent='Copied.'},()=>{$('rMsg').textContent='Select the text above and copy it.'});else $('rMsg').textContent='Select the text above and copy it.'});
-$('rReset').addEventListener('click',()=>{R=JSON.parse(JSON.stringify(DEF));rFill();$('rMsg').textContent='Back to defaults.'});
+$('rReset').addEventListener('click',()=>{R=JSON.parse(JSON.stringify(DEF));rFill();GR.offer(root,'music',eligible());$('rMsg').textContent='Back to defaults.'});
 
 pick(DECKS[0].id);rFill();
-$('rBuild').addEventListener('click',()=>{const size=+R.size,art=listIn(R.art),av=listIn(R.avoid),g=musicGenre;
- const cards=libraryCards('music').filter(c=>!hit(c,av)&&(R.xmas||g(c)!=='xmas')&&(R.expl||c.explicit===false)&&(R.ohw||!c.oneHit));
+function eligible(){const av=listIn(R.avoid),g=musicGenre;return libraryCards('music').filter(c=>!hit(c,av)&&(R.xmas||g(c)!=='xmas')&&(R.expl||c.explicit===false)&&(R.ohw||!c.oneHit))}
+$('rAll').addEventListener('click',()=>GR.every('music',eligible(),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='music'}));
+$('rBuild').addEventListener('click',()=>{const size=+R.size,art=listIn(R.art),g=musicGenre,cards=GR.fresh('music',eligible());
  const w=list=>Object.fromEntries(list.map(x=>[x[0],+R.w[x[0]]]));
  const picked=pickDeck(cards,size,[{of:c=>{const y=+c.year;return y<1970?'d60':'d'+String(Math.floor(y/10)*10).slice(2)},w:w(DEC)},{of:g,w:w(GEN)},{of:c=>({Easy:'easy',Medium:'med',Hard:'hard'})[c.level]||null,w:w(DIF)}],
   [[c=>String(c.artist).toLowerCase(),+R.max],[c=>g(c)==='disney'||g(c)==='xmas'?g(c):null,+R.maxSp]],c=>art.some(a=>String(c.artist).toLowerCase().includes(a)));
@@ -773,7 +845,7 @@ $('rBuild').addEventListener('click',()=>{const size=+R.size,art=listIn(R.art),a
 
 function allDecks(){return [...DECKS,...LIB.built('music',DECKS,6)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' songs</option>').join('');$('deckSel').value=now;
- $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';render()}
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('music',DECKS,6).length+' cards';GR.offer(root,'music',eligible());if(who!==GR.tag()){who=GR.tag();st=GR.settle(load(deck),deck,6,'music')}render()}
 LIB.on(libRefresh);libRefresh();
 CATS.music={decks:DECKS,i:6,lv:5,all:allDecks};
 return view})(mount('hostMusic','tMusic'));
@@ -784,7 +856,7 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r}
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;if(r)GR.offer(root,'movie',eligible())}
 howToggle(root,'movie');
 VIEW.wire(root,()=>['movie',cur()[7]],()=>render());
 let deck,st;
@@ -803,19 +875,20 @@ function render(){const s=cur(),no=s[0],on=!!st.rev[no],url=vidUrl('movie',s[7])
   (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">5 points for the movie, up to 5 for the year, and up to 5 for the speaker and lead actors.</p>')+
   '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
  $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('movie',s[7])}render();$('rev').focus()};
- $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
- $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('movie',deck.songs[i][7])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
- put('mqt:v1:'+deck.id,st)}
-function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];const s=get('mqt:v1:'+deck.id);st=s&&s.order&&s.order.length===deck.songs.length?s:fresh();
+ $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed'+GR.left(deck,7,'movie');GR.button($('pl'),'movie',s[7]);
+ $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('movie',deck.songs[i][7])?' dud':'')+(!st.rev[n]&&GR.skip('movie',deck.songs[i][7])?' old':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+ put('mqt:v1:'+deck.id+GR.tag(),st)}
+let who=GR.tag();function load(){const s=get('mqt:v1:'+deck.id+GR.tag());return s&&s.order&&s.order.length===deck.songs.length?s:fresh()}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];st=GR.settle(load(),deck,7,'movie');
  $('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr>'+[0,1,2,3,4,6].map(i=>'<td>'+esc(s[i])+'</td>').join('')+'</tr>').join('');render()}
-const go=d=>{st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()};
+const go=d=>{st.pos=GR.step(st,deck,7,'movie',d);render()};
 $('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');
 $('deckSel').onchange=e=>pick(e.target.value);$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('shuf').onclick=()=>{const seen=st.order.filter(i=>st.rev[deck.songs[i][0]]),un=st.order.filter(i=>!st.rev[deck.songs[i][0]]);
- for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;render()};
-$('dud').onclick=()=>LIB.toggle('movie',cur()[7]);
+ for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;GR.settle(st,deck,7,'movie');render()};
+$('dud').onclick=()=>LIB.toggle('movie',cur()[7]);$('pl').onclick=()=>GR.flip('movie',cur()[7]);
 $('nums').onclick=e=>{const b=e.target.closest('.n');if(b){st.pos=+b.dataset.k;render()}};
-$('reset').onclick=()=>{st=fresh();render();$('msg').textContent='Deck reset.'};
+$('reset').onclick=()=>{st=GR.settle(fresh(),deck,7,'movie');render();$('msg').textContent='Deck reset. Played marks are kept.'};
 function copy(t,out){const fail=()=>{$(out).textContent='Copy this: '+t};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$(out).textContent='Copied.'},fail);else fail()}
 $('copyDuds').onclick=()=>copy(deck.name+' duds: '+(deck.songs.filter(x=>LIB.isDud('movie',x[7])).map(x=>x[0]).join(', ')||'none'),'msg');
 
@@ -831,17 +904,18 @@ function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('mq
  $('rOut').textContent=['New movie quote deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
   'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
   'Build it sight unseen: do not name any movies, actors or quotes in your replies. Give me an updated cards.json that keeps the old cards and includes the card details listed in the README.'].join('\n\n')}
-$('vReq').addEventListener('input',request);
+$('vReq').addEventListener('input',()=>{request();GR.offer(root,'movie',eligible())});
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
-$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['G','PG','PG-13','R'],max=order.indexOf($('rRating').value);
- const cards=libraryCards('movie').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
+function eligible(){const av=listIn($('rAvoid').value),order=['G','PG','PG-13','R'],max=order.indexOf($('rRating').value);return libraryCards('movie').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)})}
+$('rAll').onclick=()=>GR.every('movie',eligible(),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='movie'});
+$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),cards=GR.fresh('movie',eligible());
  const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?movieGenre:box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
  finishDeck('movie',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='movie'})};
 
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('movie',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
- $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('movie',DECKS,7).length+' cards';render()}
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('movie',DECKS,7).length+' cards';GR.offer(root,'movie',eligible());if(who!==GR.tag()){who=GR.tag();st=GR.settle(load(),deck,7,'movie')}render()}
 LIB.on(libRefresh);libRefresh();
 CATS.movie={cols:{speaker:3,cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostMovie','tMovie'));
@@ -852,7 +926,7 @@ const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r}
+function view(r){$('vPlay').hidden=r;$('vReq').hidden=!r;if(r)GR.offer(root,'tv',eligible())}
 howToggle(root,'tv');
 VIEW.wire(root,()=>['tv',cur()[7]],()=>render());
 let deck,st;
@@ -871,19 +945,20 @@ function render(){const s=cur(),no=s[0],on=!!st.rev[no],url=vidUrl('tv',s[7]);
   (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. 5 points for the show, 3 for the seasons, and up to 5 each for the start year and the main cast.</p>')+
   '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
  $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('tv',s[7])}render();$('rev').focus()};
- $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed';
- $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('tv',deck.songs[i][7])?' dud':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
- put('tvt:v1:'+deck.id,st)}
-function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];const s=get('tvt:v1:'+deck.id);st=s&&s.order&&s.order.length===deck.songs.length?s:fresh();
+ $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed'+GR.left(deck,7,'tv');GR.button($('pl'),'tv',s[7]);
+ $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('tv',deck.songs[i][7])?' dud':'')+(!st.rev[n]&&GR.skip('tv',deck.songs[i][7])?' old':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
+ put('tvt:v1:'+deck.id+GR.tag(),st)}
+let who=GR.tag();function load(){const s=get('tvt:v1:'+deck.id+GR.tag());return s&&s.order&&s.order.length===deck.songs.length?s:fresh()}
+function pick(id){deck=allDecks().find(d=>d.id===id)||DECKS[0];st=GR.settle(load(),deck,7,'tv');
  $('sheetBand').hidden=!deck.spoilerSheet;$('sheet').innerHTML=deck.songs.map(s=>'<tr>'+[0,1,2,3,4,6].map(i=>'<td>'+esc(s[i])+'</td>').join('')+'</tr>').join('');render()}
-const go=d=>{st.pos=(st.pos+d+deck.songs.length)%deck.songs.length;render()};
+const go=d=>{st.pos=GR.step(st,deck,7,'tv',d);render()};
 $('deckSel').innerHTML=DECKS.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');
 $('deckSel').onchange=e=>pick(e.target.value);$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('shuf').onclick=()=>{const seen=st.order.filter(i=>st.rev[deck.songs[i][0]]),un=st.order.filter(i=>!st.rev[deck.songs[i][0]]);
- for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;render()};
-$('dud').onclick=()=>LIB.toggle('tv',cur()[7]);
+ for(let i=un.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[un[i],un[j]]=[un[j],un[i]]}st.order=seen.concat(un);st.pos=un.length?seen.length:0;GR.settle(st,deck,7,'tv');render()};
+$('dud').onclick=()=>LIB.toggle('tv',cur()[7]);$('pl').onclick=()=>GR.flip('tv',cur()[7]);
 $('nums').onclick=e=>{const b=e.target.closest('.n');if(b){st.pos=+b.dataset.k;render()}};
-$('reset').onclick=()=>{st=fresh();render();$('msg').textContent='Deck reset.'};
+$('reset').onclick=()=>{st=GR.settle(fresh(),deck,7,'tv');render();$('msg').textContent='Deck reset. Played marks are kept.'};
 function copy(t,out){const fail=()=>{$(out).textContent='Copy this: '+t};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$(out).textContent='Copied.'},fail);else fail()}
 $('copyDuds').onclick=()=>copy(deck.name+' duds: '+(deck.songs.filter(x=>LIB.isDud('tv',x[7])).map(x=>x[0]).join(', ')||'none'),'msg');
 
@@ -900,17 +975,18 @@ function request(){const data={};FIELDS().forEach(e=>data[e.id]=e.value);put('tv
  $('rOut').textContent=['New TV deck: '+($('rName').value||'Untitled'),'Number of clips: '+$('rSize').value,'Players: '+($('rPlayers').value.trim()||'(not given)'),...parts,
   'Highest rating: '+$('rRating').value,'Include: '+($('rLike').value.trim()||'(nothing specific)'),'Leave out: '+($('rAvoid').value.trim()||'(nothing)'),
   'Build it sight unseen: do not name any shows, actors or quotes in your replies. Give me an updated cards.json that keeps the old cards and includes the card details listed in the README.'].join('\n\n')}
-$('vReq').addEventListener('input',request);
+$('vReq').addEventListener('input',()=>{request();GR.offer(root,'tv',eligible())});
 $('rCopy').onclick=()=>copy($('rOut').textContent,'rMsg');
-$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),av=listIn($('rAvoid').value),order=['TV-G','TV-PG','TV-14','TV-MA'],max=order.indexOf($('rRating').value);
- const cards=libraryCards('tv').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)});
+function eligible(){const av=listIn($('rAvoid').value),order=['TV-G','TV-PG','TV-14','TV-MA'],max=order.indexOf($('rRating').value);return libraryCards('tv').filter(c=>{const r=order.indexOf(c.rating);return !hit(c,av)&&(r<0?max===order.length-1:r<=max)})}
+$('rAll').onclick=()=>GR.every('tv',eligible(),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='tv'});
+$('rBuild').onclick=()=>{const size=+$('rSize').value,like=listIn($('rLike').value),cards=GR.fresh('tv',eligible());
  const dims=Object.entries(GROUPS).map(([box,[,list]])=>({w:Object.fromEntries(list.map(([l],i)=>[l,+$(box+i).value])),of:box==='sDec'?oldDecade:box==='sGen'?(c=>c.genre||null):box==='sDif'?(c=>c.level||null):(c=>c.type==='Quote'?'Quotes':'Theme songs')}));
  finishDeck('tv',pickDeck(cards,size,dims,[],c=>hit(c,like)),size,$('rName').value,$('bOut'),id=>{libRefresh();$('deckSel').value=id;pick(id);location.hash='tv'})};
 
 pick(DECKS[0].id);request();
 function allDecks(){return [...DECKS,...LIB.built('tv',DECKS,7)]}
 function libRefresh(){const now=deck.id;if(!allDecks().some(d=>d.id===now)){pick(DECKS[0].id);return libRefresh()}$('deckSel').innerHTML=allDecks().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.songs.length+' clips</option>').join('');$('deckSel').value=now;
- $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('tv',DECKS,7).length+' cards';render()}
+ $('libMsg').textContent=LIB.note()||'Library: '+LIB.pool('tv',DECKS,7).length+' cards';GR.offer(root,'tv',eligible());if(who!==GR.tag()){who=GR.tag();st=GR.settle(load(),deck,7,'tv')}render()}
 LIB.on(libRefresh);libRefresh();
 CATS.tv={cols:{cast:4},decks:DECKS,i:7,lv:6,all:allDecks};
 return view})(mount('hostTv','tTv'));
@@ -941,7 +1017,7 @@ function poolMix(decks,level){const out={};
  for(const g of Object.keys(NAMES)){const {i,lv}=CATS[g],m=new Map();
   if(!decks.length)LIB.pool(g,CATS[g].decks,i).forEach(x=>m.set(x[i],x));
   else for(const d of CATS[g].all())if(decks.includes(g+':'+d.id))d.songs.forEach(x=>{if(!LIB.isDud(g,x[i]))m.set(x[i],x)});
-  out[g]=[...m.values()].filter(x=>!level||x[lv]===level).map(x=>g+':'+x[i])}
+  out[g]=[...m.values()].filter(x=>(!level||x[lv]===level)&&!GR.skip(g,x[i])).map(x=>g+':'+x[i])}
  return out}
 // n cards spread evenly over the categories, ones not seen yet first
 function drawMix(decks,level,n,used){const p=poolMix(decks,level),out=[];
@@ -1042,14 +1118,14 @@ const usedIds=()=>new Set(S.plan.flatMap(r=>r.ids.map(id=>r.cat==='mix'?id:r.cat
 function draw(rd,n,used){if(rd.cat==='mix')return drawMix(roundDecks(rd),rd.level,n,used);const C=CATS[rd.cat];let pool;
  const sel=roundDecks(rd);
  if(sel.length){const m=new Map();for(const d of C.all())if(sel.includes(d.id))for(const x of d.songs)m.set(x[C.i],x);pool=[...m.values()].filter(x=>!LIB.isDud(rd.cat,x[C.i]))}else pool=LIB.pool(rd.cat,C.decks,C.i);
- pool=pool.filter(x=>(!rd.level||x[C.lv]===rd.level)&&!used.has(rd.cat+':'+x[C.i]));
+ pool=pool.filter(x=>(!rd.level||x[C.lv]===rd.level)&&!GR.skip(rd.cat,x[C.i])&&!used.has(rd.cat+':'+x[C.i]));
  return shuffle(pool.filter(x=>!LIB.wasSeen(rd.cat,x[C.i]))).concat(shuffle(pool.filter(x=>LIB.wasSeen(rd.cat,x[C.i])))).slice(0,n).map(x=>x[C.i])}
 function start(){
  const teams=$('teams').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
  if(!teams.length){msg='Add at least one team.';return render()}
  if(!S.rounds.length){msg='Add at least one round.';return render()}
  S.teams=teams;put('night:teams',teams);S.plan=[];const used=new Set(),short=[];
- for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or source.';return render()}
+ for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or decks'+(GR.active()&&GR.skipping?', or who is playing.':'.');return render()}
   ids.forEach(x=>used.add(r.cat==='mix'?x:r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
  msg=short.length?'Not enough cards for the full count: '+short.join(', ')+'.':'';
  Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},adj:teams.map(()=>0),night:Date.now()});act()}
@@ -1121,9 +1197,9 @@ function setup(){const sel=picked(),box=(k,l)=>'<label style="display:flex;flex-
  +'<p class="mute" id="tot">'+tot()+'</p><div class="row"><button class="btn gold" data-m="start" style="flex:1;min-height:56px">Start</button></div><div id="map">'+FX.map(M.counts.length,0)+'</div>'}
 const cardOpts=()=>(even()?'':'<option value="" selected>Different</option>')+(even()?optList(COUNTS,M.counts[0]):COUNTS.map(v=>'<option>'+v+'</option>').join(''));
 const each=()=>M.counts.map((n,i)=>'<label>Round '+(i+1)+' cards<input type="number" inputmode="numeric" min="1" max="50" value="'+n+'" data-n="'+i+'"></label>').join('');
-const tot=()=>{const n=free();return sum()+' cards in all. '+(n<sum()?'These decks only have '+n+', so the last rounds will be short.':'Your decks have '+n.toLocaleString()+' to draw from.')};
+const tot=()=>{const n=free();return sum()+' cards in all. '+(!n&&GR.active()&&GR.skipping?'Nothing in these decks is new to '+GR.names()+'. Pick more decks or change who is playing.':n<sum()?'These decks only have '+n+(GR.active()&&GR.skipping?' new to '+GR.names():'')+', so the last rounds will be short.':'Your decks have '+n.toLocaleString()+(GR.active()&&GR.skipping?' that are new to '+GR.names()+'.':' to draw from.'))};
 function start(){const used=new Set(),plan=[];for(const n of M.counts){const ids=drawMix(picked(),'',n,used);if(!ids.length)break;ids.forEach(k=>used.add(k));plan.push(ids)}
- if(!plan.length){msg='No cards in these decks.';return}
+ if(!plan.length){msg=GR.active()&&GR.skipping?GR.names()+' played every card in these decks. Pick more decks or change who is playing.':'No cards in these decks.';return}
  Object.assign(M,{plan,phase:'play',r:0,c:0,rev:{}});msg=''}
 const key=()=>M.plan[M.r]?.[M.c];
 function play(){const ids=M.plan[M.r],k=key(),[g,id]=splitKey(k),card=CATS[g]&&LIB.everything(g,CATS[g].decks).get(id),last=M.c===ids.length-1,on=!!M.rev[k],dud=LIB.isDud(g,id);
@@ -1154,7 +1230,7 @@ app.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  else return;$('tot').textContent=tot();save()});
 root.addEventListener('click',e=>{const d=root.querySelector('.pick');if(d?.open&&!d.contains(e.target))d.open=false});
 root.addEventListener('keydown',e=>{const d=root.querySelector('.pick');if(e.key==='Escape'&&d?.open){d.open=false;d.querySelector('summary').focus()}});
-LIB.on(()=>{if(M.phase!=='setup')render()});
+LIB.on(()=>{if(M.phase!=='setup')render();else if($('tot'))$('tot').textContent=tot()});
 VIEW.wire(root,()=>splitKey(key()),()=>render());
 return render})();
 
@@ -1234,6 +1310,38 @@ $('dk').addEventListener('change',e=>{dk=e.target.value;pref.set('check:'+g,dk);
 function report(){const all=Object.entries(CHECKS),part=(p,x)=>all.filter(([k,v])=>k.startsWith(p+':')&&x(v)).map(([k,v])=>k.slice(p.length+1)+(v.s!==undefined?' '+mm(v.s):'')).join(', ');
  return ['Clip check results. Replace the rejected clips, save the start times in cards.json, and keep titles out of your reply.',...[['movie','Movies'],['tv','TV Shows']].flatMap(([p,n])=>[[n+', kept as is: ',all.filter(([k,v])=>k.startsWith(p+':')&&v.v==='keep'&&v.s===undefined).length||''],[n+', start times: ',part(p,v=>v.s!==undefined)],...['long','random','wrong','gone'].map(w=>[n+', '+WORD[w].toLowerCase()+': ',part(p,v=>v.v===w)])]).filter(x=>x[1]).map(x=>x.join(''))].join('\n')}
 return {open(c){if(c!==g||!queue.length&&!dk){g=c;shown=''}dk=pref.get('check:'+g)||'';load();$('say').textContent='';draw()},stop(){try{player?.pauseVideo?.()}catch(e){}}}})();
+
+/* ---------- who's playing: groups, skipping played cards, share codes ---------- */
+{const box=document.getElementById('who'),go=document.getElementById('whoGo'),$=id=>document.getElementById(id);let open='',armed='',say='';
+const decksOf=()=>Object.keys(NAMES).map(g=>'<optgroup label="'+NAMES[g]+'">'+CATS[g].all().filter(d=>d.id!=='all').map(d=>'<option value="'+esc(g+':'+d.id)+'">'+esc(d.name)+'</option>').join('')+'</optgroup>').join('');
+GR.paint=()=>{go.innerHTML='<span>'+(GR.active()?'Playing: '+esc(GR.names()):'Who’s playing?')+'</span><span>'+(GR.active()?(GR.skipping?'Skip played: on':'Skip played: off'):'Choose')+'</span>'};
+function draw(focus){const deck=$('wDeck')?.value,code=$('wCode')?.value||'',fresh=$('wNew')?.value||'',top=box.scrollTop;
+ box.innerHTML='<h2>Who’s playing?</h2><p>A card counts as played when its answer is revealed. Lists are saved on this device only. Tick more than one group to get cards that are new to everyone.</p>'
+ +GR.groups.map(x=>'<div class="gr'+(GR.isOn(x.id)?' on':'')+'"><div class="top"><label class="ck"><input type="checkbox" id="on_'+x.id+'" data-on="'+x.id+'"'+(GR.isOn(x.id)?' checked':'')+'><span><strong>'+esc(x.name)+'</strong><small>'+GR.size(x.id).toLocaleString()+' played</small></span></label><button class="b" id="ed_'+x.id+'" data-w="edit" data-id="'+x.id+'" aria-expanded="'+(open===x.id)+'" aria-label="Edit '+esc(x.name)+'">'+(open===x.id?'Close':'Edit')+'</button></div>'
+  +(open===x.id?'<div class="more"><label>Name<input id="wName" maxlength="30" data-name="'+x.id+'" value="'+esc(x.name)+'"></label><div class="fl" style="margin-top:8px">'+[['code','Copy share code'],['clear','Clear played list'],['del','Delete group']].map(([w,l])=>'<button class="b" id="w_'+w+'" data-w="'+w+'" data-id="'+x.id+'">'+(armed===w+x.id?'Tap again to confirm':l)+'</button>').join('')+'</div></div>':'')+'</div>').join('')
+ +'<form id="wAdd" class="fl"><input id="wNew" maxlength="30" aria-label="New group name" placeholder="New group name" autocomplete="off"><button class="b y">Add group</button></form>'
+ +'<label class="ck" style="margin-top:12px"><input type="checkbox" id="wSkip"'+(GR.skipping?' checked':'')+'><span><strong>Skip played cards</strong><small>In every deck, All Trivia and Build from Library</small></span></label>'
+ +'<label class="ck"><input type="checkbox" id="wTitle"'+(GR.byTitle?' checked':'')+'><span><strong>Skip the whole movie or show</strong><small>Also skips other clips from one they’ve played</small></span></label>'
+ +'<p role="status" id="wSay" style="margin-top:10px">'+esc(say)+'</p><textarea id="wOut" readonly hidden aria-label="Share code"></textarea>'
+ +'<h3>Mark a whole deck</h3><select id="wDeck" aria-label="Deck to mark">'+decksOf()+'</select><div class="fl" style="margin-top:8px"><button class="b" id="w_yes" data-w="yes">Mark played</button><button class="b" id="w_no" data-w="no">Mark not played</button></div>'
+ +'<h3>Add a share code</h3><textarea id="wCode" rows="2" aria-label="Share code to add" placeholder="Paste a code from another phone"></textarea><div class="fl" style="margin-top:8px"><button class="b" id="w_paste" data-w="paste">Add code</button></div>'
+ +'<div class="fl" style="margin-top:20px"><button class="b y" id="w_done" data-w="done" style="flex:1;min-height:52px">Done</button></div>';
+ if(deck)$('wDeck').value=deck;$('wCode').value=code;$('wNew').value=fresh;box.scrollTop=top;if(focus)$(focus)?.focus({preventScroll:true})}
+const DO={edit(id){open=open===id?'':id},
+ code(id){const t=GR.code(id),show=()=>{$('wOut').value=t;$('wOut').hidden=false;$('wOut').select();$('wSay').textContent='Copy the code in the box.'};say='';setTimeout(()=>{if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('wSay').textContent=say='Code copied. Paste it on another phone, or to Claude.'},show);else show()},0)},
+ clear(id){GR.clear(id);say='Played list cleared.'},del(id){GR.remove(id);open='';say='Group deleted.'},
+ mark(on){if(!GR.active()){say='Tick a group first.';return}const [g,id]=splitKey($('wDeck').value),d=CATS[g].all().find(x=>x.id===id);GR.mark(d.songs.map(x=>g+':'+x[CATS[g].i]),on,true);say=d.songs.length+' cards marked '+(on?'played':'not played')+' for '+GR.names()+'.'},
+ yes(){DO.mark(true)},no(){DO.mark(false)},
+ paste(){const r=GR.paste($('wCode').value);if(!r){say='That code doesn’t look right. Copy the whole thing and try again.';return}$('wCode').value='';say='Added '+r.n+' played cards to '+r.name+'.'+(r.lost?' '+r.lost+' were not found in this library.':'')},
+ done(){box.close()}};
+box.addEventListener('click',e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)box.close();return}
+ const b=e.target.closest('[data-w]');if(!b)return;const {w,id}=b.dataset;say='';if((w==='clear'||w==='del')&&armed!==w+id){armed=w+id;draw(b.id);return}armed='';DO[w](id);if(box.open)draw(b.id)});
+box.addEventListener('change',e=>{const t=e.target;if(t.dataset.on)GR.toggle(t.dataset.on);else if(t.id==='wSkip')GR.set('skip',t.checked);else if(t.id==='wTitle')GR.set('title',t.checked);else if(t.dataset.name){GR.rename(t.dataset.name,t.value.trim()||'My group');
+  // keep the page as it is, so a tap on a button straight after typing is not lost
+  const l=document.querySelector('label:has(#on_'+t.dataset.name+') strong');if(l)l.textContent=GR.groups.find(x=>x.id===t.dataset.name).name;return}else return;say='';draw(t.id)});
+box.addEventListener('submit',e=>{e.preventDefault();const n=$('wNew').value.trim();if(!n){$('wNew').focus();return}if(GR.groups.some(x=>x.name.toLowerCase()===n.toLowerCase()))say='There is already a group with that name.';else{$('wNew').value='';GR.add(n);say='Now playing: '+n+'.'}draw('wNew')});
+box.addEventListener('keydown',e=>e.stopPropagation());
+go.addEventListener('click',()=>{open=armed=say='';draw();box.showModal();box.scrollTop=0});GR.paint()}
 
 /* ---------- tabs ---------- */
 const PLAY={all:['hostMix',mix],music:['hostMusic',()=>music(false)],movie:['hostMovie',()=>movie(false)],tv:['hostTv',()=>tv(false)]},EDIT={music,movie,tv};
