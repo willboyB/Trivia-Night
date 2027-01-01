@@ -419,7 +419,7 @@ summary{cursor:pointer;font-weight:800;min-height:44px}
 <script>
 (async()=>{
 const loadFail=m=>{const p=document.createElement('p');p.setAttribute('role','alert');p.style.padding='16px';p.textContent=m;document.querySelector('.hub').after(p)};
-const K={music:['no','title','artist','year','genre','level','id','streams','note','album','singleFirst'],movie:['no','title','year','speaker','cast','genre','level','id'],tv:['no','title','year','seasons','cast','type','level','id']};
+const K={music:['no','title','artist','year','genre','level','id','streams','note','album','singleFirst'],movie:['no','title','year','speaker','cast','genre','level','id'],tv:['no','title','year','seasons','cast','type','level','id','network']};
 const ID={music:/^[A-Za-z0-9]{22}$/,movie:/^[A-Za-z0-9_-]{11}$/,tv:/^([A-Za-z0-9_-]{11}|[A-Za-z0-9]{22})$/};
 let FILE;
 try{const res=await fetch('cards.json',{cache:'no-cache'});if(!res.ok)throw new Error('the file was not found');FILE=await res.json()}
@@ -939,12 +939,14 @@ function qr(text){const el=$('qr');if(!window.qrcode){el.textContent='QR code co
 function render(){const s=cur(),no=s[0],on=!!st.rev[no],url=vidUrl('tv',s[7]);
  $('cardNo').textContent='Episode '+no;$('cardPos').textContent='card '+(st.pos+1)+' of '+deck.songs.length;qr(url);$('here').href=url;
  VIEW.paint(root,'tv',s[7]);FX.scene(root,'tv',st.pos+1,on);
- $('dud').textContent=LIB.isDud('tv',s[7])?'Undo dud':'Mark as dud';
+ $('dud').textContent=LIB.isDud('tv',s[7])?'Undo dud':'Mark as dud';const hinted=!!st.hint?.[no];
  const f=(l,v)=>'<div class="fact"><b>'+l+'</b><div'+(on?'':' class="q"')+'>'+(on?esc(v):'?')+'</div></div>';
- $('ans').innerHTML=f('TV show',s[1])+f('Year it started',s[2])+f('Number of seasons',s[3])+f('Main cast',s[4])+
-  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. 5 points for the show, 3 for the seasons, and up to 5 each for the start year and the main cast.</p>')+
+ $('ans').innerHTML=f('TV show',s[1])+f('Year it started',s[2])+f('Number of seasons',s[3])+f('Main cast',s[4])+(s[8]?'<div class="fact"><b>Network or streaming service</b><div'+(on||hinted?'':' class="q"')+'>'+(on||hinted?esc(s[8]):'?')+'</div></div>':'')+
+  (on?'<p class="hint">'+esc(s[5])+' · '+esc(s[6])+'</p>':'<p class="hint">'+esc(s[5])+'. 5 points for the show, 3 each for the seasons and the network, and up to 5 each for the start year and the main cast.</p>')+
+  (s[8]&&!on&&!hinted?'<button type="button" id="hint" class="btn">Hint: show the network</button>':'')+
   '<button type="button" id="rev" class="btn'+(on?'':' gold')+'">'+(on?'Hide answer':'Reveal answer')+'</button>';
  $('rev').onclick=()=>{if(on)delete st.rev[no];else{st.rev[no]=1;LIB.see('tv',s[7])}render();$('rev').focus()};
+ if($('hint'))$('hint').onclick=()=>{(st.hint||(st.hint={}))[no]=1;render();$('rev').focus()};
  $('progress').textContent=Object.keys(st.rev).length+' of '+deck.songs.length+' revealed'+GR.left(deck,7,'tv');GR.button($('pl'),'tv',s[7]);
  $('nums').innerHTML=st.order.map((i,k)=>{const n=deck.songs[i][0];return '<button type="button" class="n'+(st.rev[n]?' done':'')+(LIB.isDud('tv',deck.songs[i][7])?' dud':'')+(!st.rev[n]&&GR.skip('tv',deck.songs[i][7])?' old':'')+(k===st.pos?' cur':'')+'" data-k="'+k+'" aria-label="Card '+n+'">'+n+'</button>'}).join('');
  put('tvt:v1:'+deck.id+GR.tag(),st)}
@@ -994,10 +996,11 @@ return view})(mount('hostTv','tTv'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAMES={music:'Music',movie:'Movies',tv:'TV Shows'};
 // which card columns are scored, per category: [key, label, column]
-const fieldsOf=(g,id)=>isGame(g,id)?[['title','Game',1],['artist','Company',2],['year','Year',3]]:FIELDS[g];
+const netOf=(g,id)=>g==='tv'?META.tv.get(id)?.network||'':'';
+const fieldsOf=(g,id)=>g==='tv'&&!netOf(g,id)?FIELDS.tv.slice(0,4):isGame(g,id)?[['title','Game',1],['artist','Company',2],['year','Year',3]]:FIELDS[g];
 const FIELDS={music:[['title','Title',1],['artist','Artist',2],['year','Year',3]],
  movie:[['title','Movie',1],['year','Year',2],['speaker','Speaker',3],['cast','Lead cast',4]],
- tv:[['title','Show',1],['year','Start year',2],['seasons','Seasons',3],['cast','Main cast',4]]};
+ tv:[['title','Show',1],['year','Start year',2],['seasons','Seasons',3],['cast','Main cast',4],['network','Network or streaming service',8]]};
 const clipUrl=(g,c)=>g==='music'?'https://open.spotify.com/track/'+encodeURIComponent(c[CATS.music.i]):vidUrl(g,c[CATS[g].i]);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -1031,22 +1034,22 @@ let results=read('night:results')||[],plans=read('night:plans')||[];
 const makeNight=(host,only)=>{
 const sfx=only?':'+only:'',GAME=only?'game':'game night',mine=x=>(x.only||null)===only;
 const root=rootOf(host,'tNight'),app=root.getElementById('app'),$=id=>root.getElementById(id);
-const defPts=()=>({music:{title:5,artist:5,year:5},movie:{title:5,year:5,both:5,leads:4,speaker:3},tv:{title:5,year:5,seasons:3,cast:5}});
-const PTS_LABELS={both:'Speaker and all leads',leads:'All lead actors only',speaker:'Speaker only',cast:'All main cast',year:'Exact year'};
+const defPts=()=>({music:{title:5,artist:5,year:5},movie:{title:5,year:5,both:5,leads:4,speaker:3},tv:{title:5,year:5,seasons:3,cast:5,network:3}});
+const PTS_LABELS={both:'Speaker and all leads',leads:'All lead actors only',speaker:'Speaker only',cast:'All main cast',year:'Exact year',network:'Network or streaming service'};
 // carry a saved game over from the earlier 1-point scoring without losing what was marked
-function upgrade(v){if(v.v===3)return v;if(v.v===2){v.pts.tv.seasons=3;v.v=3;return v}v.pts=defPts();delete v.near;v.v=3;
+function upgrade(v){if(v.pts?.tv&&v.pts.tv.network===undefined)v.pts.tv.network=3;if(v.v===3)return v;if(v.v===2){v.pts.tv.seasons=3;v.v=3;return v}v.pts=defPts();delete v.near;v.v=3;
  for(const by of Object.values(v.awards||{}))for(const f of Object.values(by)){if(f.year!==undefined)f.year=f.year===1?0:1;if(f.cast!==undefined)f.cast=0}
  return v}
 const names=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
 // f: what one team got. year = years off (5 means 5 or more), cast = how many of the cast they missed
 function points(g,f,card,P){let n=(f.title?P.title:0)+(f.year!==undefined&&f.year<5?Math.max(0,P.year-f.year):0);
  if(g==='music')return n+(f.artist?P.artist:0);
- if(g==='tv')return n+(f.seasons?P.seasons:0)+(f.cast!==undefined?Math.max(0,P.cast-f.cast):0);
+ if(g==='tv')return n+(f.seasons?P.seasons:0)+(f.network?P.network||0:0)+(f.cast!==undefined?Math.max(0,P.cast-f.cast):0);
  if(!card)return n;
  const speaker=card[CATS.movie.cols.speaker],leadSpeaks=names(card[CATS.movie.cols.cast]).includes(speaker),all=f.cast===0;
  if(all&&(f.speaker||leadSpeaks))return n+P.both;
  return n+Math.max(f.cast!==undefined?Math.max(0,P.leads-f.cast):0,f.speaker?P.speaker:0)}
-const fresh=()=>({v:3,rev:0,phase:'setup',teams:read('night:teams')||['Team 1','Team 2'],rounds:only?[{cat:only,count:10,level:'',deck:'',mult:1}]:[1,1,2].map(mult=>({cat:'mix',count:10,level:'',deck:'',mult})),pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},adj:[]});
+const fresh=()=>({v:3,rev:0,phase:'setup',teams:read('night:teams')||['Team 1','Team 2'],rounds:only?[{cat:only,count:10,level:'',deck:'',mult:1}]:[1,1,2].map(mult=>({cat:'mix',count:10,level:'',deck:'',mult})),pts:defPts(),plan:[],r:0,c:0,awards:{},shown:{},hint:{},adj:[]});
 let S=upgrade(read('night:v1'+sfx)||fresh()),db=null,msg='',timer,busy=false,dirty=false,armed='';
 async function flush(){if(!db||busy)return;busy=true;while(dirty){dirty=false;try{await db.doc('night/current'+(only||'')).set({json:JSON.stringify(S)})}catch(e){msg='Could not save to the artifact. Scores are kept in this browser only.';render()}}busy=false}
 function save(){S.rev=Date.now();put('night:v1'+sfx,S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,400)}
@@ -1092,7 +1095,7 @@ function teamRow(g,card,n,t,shown){const f=got(t),off=shown?'':' disabled';
  let h=tog('title',g==='music'?(isGame(g,card[CATS.music.i])?'Game':'Title'):g==='movie'?'Movie':'Show');
  if(g==='music')h+=tog('artist',isGame(g,card[CATS.music.i])?'Company':'Artist')+year;
  else if(g==='movie')h+=year+tog('speaker','Speaker')+cast('Lead actors','cast');
- else h+=year+tog('seasons','Seasons')+cast('Main cast','cast');
+ else h+=year+tog('seasons','Seasons')+cast('Main cast','cast')+(!netOf(g,card[CATS.tv.i])?'':S.hint?.[g+':'+card[CATS.tv.i]]?'<span class="mute">Hint used: no network points</span>':tog('network','Network'));
  return '<div class="row team"><b>'+FX.mini(t)+esc(n)+' <small>'+num(points(g,f,card,S.pts[g])*S.plan[S.r].mult)+' on this card</small></b>'+h+'<span class="adj"><button class="btn" data-a="adj" data-t="'+t+'" data-d="-1" aria-label="Take a point from '+esc(n)+'">−1</button><button class="btn" data-a="adj" data-t="'+t+'" data-d="1" aria-label="Give '+esc(n)+' a point">+1</button></span></div>'}
 function play(){
  const rd=S.plan[S.r],[g,id]=at(S.r,S.c),card=cardOf(g,id),key=S.r+'_'+S.c,shown=!!S.shown[key],last=S.c===rd.ids.length-1;
@@ -1100,7 +1103,7 @@ function play(){
  if(!card)h+='<p>This card is no longer in the library.</p>';
  else h+='<div class="two"><div>'+qrFrame(g)+''
   +'<div class="ctl"><button class="btn" data-a="back" aria-label="Previous card"'+(S.c?'':' disabled')+'>‹</button><a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a><button class="btn" data-a="fwd">'+(last?'Finish':'Next')+'</button><button class="btn" data-a="shuf">Shuffle</button><button class="btn" data-a="swap">Mark as dud</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p></div>'
-  +'<div class="ans">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
+  +'<div class="ans">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(shown||f[0]==='network'&&S.hint?.[g+':'+id]?esc(card[f[2]]):'?')+'</div></div>').join('')+(netOf(g,id)&&!shown&&!S.hint?.[g+':'+id]?'<button class="btn" data-a="hint">Hint: show the network</button><p class="mute">Using the hint means nobody scores the network on this card.</p>':'')+'<button class="btn'+(shown?'':' gold')+'" data-a="reveal">'+(shown?'Hide answer':'Reveal answer')+'</button></div></div>'
   +'<h3>Who got it?</h3>'+(shown?'':'<p class="mute">Reveal the answer to score.</p>')+S.teams.map((n,t)=>teamRow(g,card,n,t,shown)).join('');
  h+='<div class="row"><button class="btn gold" data-a="fwd">'+(last?'Finish round':'Next card')+'</button></div><h3>Standings</h3>'+board(false)
   +'<div class="row"><button class="btn" data-a="quit">'+(armed==='quit'?'Tap again to end without saving':'End '+GAME)+'</button></div>';
@@ -1128,7 +1131,7 @@ function start(){
  for(const [i,r] of S.rounds.entries()){const ids=draw(r,r.count,used);if(!ids.length){S.plan=[];msg='Round '+(i+1)+' has no cards left that match. Change its level or decks'+(GR.active()&&GR.skipping?', or who is playing.':'.');return render()}
   ids.forEach(x=>used.add(r.cat==='mix'?x:r.cat+':'+x));if(ids.length<r.count)short.push('round '+(i+1)+' has '+ids.length);S.plan.push({cat:r.cat,mult:r.mult,ids})}
  msg=short.length?'Not enough cards for the full count: '+short.join(', ')+'.':'';
- Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},adj:teams.map(()=>0),night:Date.now()});act()}
+ Object.assign(S,{phase:'play',r:0,c:0,awards:{},shown:{},hint:{},adj:teams.map(()=>0),night:Date.now()});act()}
 function finish(){S.phase='final';const sc=scores(),res={made:S.night,only,teams:S.teams.map((n,i)=>({name:n,score:sc[i].total}))},id='n'+S.night;
  results=[{...res,id},...results.filter(x=>x.id!==id)];put('night:results',results);if(db)db.doc('results/'+id).set(res).catch(()=>{msg='Could not save the result to the leaderboard.';render()});act()}
 function confirmTap(k){if(armed===k){armed='';return true}armed=k;render();return false}
@@ -1136,10 +1139,11 @@ const A={
  addRound(){S.rounds.push({cat:only||'mix',count:S.rounds.at(-1)?.count||10,level:'',deck:'',mult:1});act()},
  delRound(d){S.rounds.splice(+d.i,1);act()},start,
  savePlan(){const id='p'+Date.now(),p={v:3,only,name:$('planName').value.trim()||'My plan',rounds:S.rounds,pts:S.pts,teams:S.teams};plans=[...plans,{...p,id}];put('night:plans',plans);if(db)db.doc('plans/'+id).set({json:JSON.stringify(p)}).catch(()=>{});msg='Plan saved.';render()},
- loadPlan(d){const p=plans.find(x=>x.id===d.id);if(!p)return;Object.assign(S,JSON.parse(JSON.stringify({rounds:p.rounds,pts:p.v===3?p.pts:p.v===2?{...p.pts,tv:{...p.pts.tv,seasons:3}}:defPts(),teams:p.teams})));msg='Plan loaded.';act()},
+ loadPlan(d){const p=plans.find(x=>x.id===d.id);if(!p)return;Object.assign(S,JSON.parse(JSON.stringify({rounds:p.rounds,pts:p.v===3?{...p.pts,tv:{network:3,...p.pts.tv}}:p.v===2?{...p.pts,tv:{...p.pts.tv,seasons:3}}:defPts(),teams:p.teams})));msg='Plan loaded.';act()},
  delPlan(d){if(!confirmTap(d.id))return;plans=plans.filter(x=>x.id!==d.id);put('night:plans',plans);if(db)db.doc('plans/'+d.id).delete().catch(()=>{});render()},
  delResult(d){if(!confirmTap(d.id))return;results=results.filter(x=>x.id!==d.id);put('night:results',results);if(db)db.doc('results/'+d.id).delete().catch(()=>{});render()},
  reveal(){const k=S.r+'_'+S.c;if(S.shown[k])delete S.shown[k];else{S.shown[k]=1;LIB.see(...at(S.r,S.c))}act()},
+ hint(){const k=S.r+'_'+S.c;(S.hint||(S.hint={}))[at(S.r,S.c).join(':')]=1;for(const f of Object.values(S.awards[k]||{}))delete f.network;act()},
  award(d){const k=S.r+'_'+S.c,a=S.awards[k]||(S.awards[k]={}),f=a[d.t]||(a[d.t]={});if(f[d.f])delete f[d.f];else f[d.f]=1;act()},
  adj(d){S.adj[d.t]=(S.adj[d.t]||0)+ +d.d;act()},
  back(){if(S.c){S.c--;act()}},
@@ -1200,12 +1204,12 @@ const each=()=>M.counts.map((n,i)=>'<label>Round '+(i+1)+' cards<input type="num
 const tot=()=>{const n=free();return sum()+' cards in all. '+(!n&&GR.active()&&GR.skipping?'Nothing in these decks is new to '+GR.names()+'. Pick more decks or change who is playing.':n<sum()?'These decks only have '+n+(GR.active()&&GR.skipping?' new to '+GR.names():'')+', so the last rounds will be short.':'Your decks have '+n.toLocaleString()+(GR.active()&&GR.skipping?' that are new to '+GR.names()+'.':' to draw from.'))};
 function start(){const used=new Set(),plan=[];for(const n of M.counts){const ids=drawMix(picked(),'',n,used);if(!ids.length)break;ids.forEach(k=>used.add(k));plan.push(ids)}
  if(!plan.length){msg=GR.active()&&GR.skipping?GR.names()+' played every card in these decks. Pick more decks or change who is playing.':'No cards in these decks.';return}
- Object.assign(M,{plan,phase:'play',r:0,c:0,rev:{}});msg=''}
+ Object.assign(M,{plan,phase:'play',r:0,c:0,rev:{},hint:{}});msg=''}
 const key=()=>M.plan[M.r]?.[M.c];
 function play(){const ids=M.plan[M.r],k=key(),[g,id]=splitKey(k),card=CATS[g]&&LIB.everything(g,CATS[g].decks).get(id),last=M.c===ids.length-1,on=!!M.rev[k],dud=LIB.isDud(g,id);
  let h='<p class="mute">Round '+(M.r+1)+' of '+M.plan.length+' · '+NAMES[g]+' · card '+(M.c+1)+' of '+ids.length+'</p>';
  const ctl='<div class="ctl"><button class="btn" data-m="prev" aria-label="Previous card"'+(M.c?'':' disabled')+'>‹</button>'+(card?'<a class="btn" data-play href="'+esc(clipUrl(g,card))+'" target="_blank" rel="noopener">Play</a>':'')+'<button class="btn" data-m="next">'+(last?'Finish':'Next')+'</button><button class="btn" data-m="shuf">Shuffle</button><button class="btn" data-m="dud">'+(dud?'Undo dud':'Mark as dud')+'</button></div><p class="vnote" role="status" hidden>YouTube won’t play this one here. Tap Play to open it in YouTube.</p>';
- h+=card?'<div class="two"><div>'+qrFrame(g)+ctl+'</div><div class="ans" aria-live="polite">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on?esc(card[f[2]]):'?')+'</div></div>').join('')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>':'<p>This card is no longer in the library.</p>'+ctl;
+ h+=card?'<div class="two"><div>'+qrFrame(g)+ctl+'</div><div class="ans" aria-live="polite">'+fieldsOf(g,id).map(f=>'<div class="fact"><small>'+f[1]+'</small><div>'+(on||f[0]==='network'&&M.hint?.[k]?esc(card[f[2]]):'?')+'</div></div>').join('')+(netOf(g,id)&&!on&&!M.hint?.[k]?'<button class="btn" data-m="hint">Hint: show the network</button>':'')+'<button class="btn'+(on?'':' gold')+'" data-m="rev">'+(on?'Hide answer':'Reveal answer')+'</button></div></div>':'<p>This card is no longer in the library.</p>'+ctl;
  return h+'<div class="row"><button class="btn" data-m="setup">Change setup</button></div>'}
 function render(){if(root.host.hidden)return;
  if(M.phase!=='setup'&&!M.plan[M.r])M.phase='setup';
@@ -1219,7 +1223,7 @@ const DO={start,prev(){if(M.c)M.c--},next(){if(M.c<M.plan[M.r].length-1)M.c++;el
   if(open.length>1){const now=ids[M.c],a=shuffle(open.map(k=>ids[k]));if(a[0]===now)a.push(a.shift());open.forEach((k,n)=>ids[k]=a[n]);msg='Shuffled the cards left in this round.'}
   else if(open[0]===M.c){const n=drawMix(picked(),'',1,new Set(M.plan.flat()))[0];if(n){ids[M.c]=n;msg='Drew a different card.'}else msg='No other cards to draw.'}
   else msg='This card is already revealed. Go to the next one.'},
- dud(){LIB.toggle(...splitKey(key()))},rev(){const k=key();if(M.rev[k])delete M.rev[k];else{M.rev[k]=1;LIB.see(...splitKey(k))}}};
+ dud(){LIB.toggle(...splitKey(key()))},hint(){(M.hint||(M.hint={}))[key()]=1},rev(){const k=key();if(M.rev[k])delete M.rev[k];else{M.rev[k]=1;LIB.see(...splitKey(k))}}};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;msg='';DO[m]();render();if(['start','nextRound','setup'].includes(m)||M.phase==='break')scrollTo(0,0);else root.querySelector('[data-m="'+m+'"]')?.focus({preventScroll:true})});
 // updates only what changed, so a tap on Start straight after typing is not lost
 app.addEventListener('change',e=>{const t=e.target,d=t.dataset;
